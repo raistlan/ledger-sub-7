@@ -4,8 +4,8 @@
   "description": "Weekly budget tracker with Win95 aesthetic",
   "display": "standalone",
   "start_url": "/",
-  "background_color": "#008080",
-  "theme_color": "#000080",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
   "orientation": "portrait",
   "icons": [
     {
