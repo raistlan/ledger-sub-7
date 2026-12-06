@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { C, font, raisedBorder } from "~/utils/win95";
+import { colors, font, raisedBorder } from "~/utils/win95";
 
 interface W95BtnProps {
   children: React.ReactNode;
@@ -43,8 +43,8 @@ export function W95Btn({
           ? isActive ? "#2a0000" : "#1a0000"
           : disabled
           ? "#161616"
-          : C.surface,
-        color: destructive ? "#cc5555" : disabled ? C.textDim : C.text,
+          : colors.surface,
+        color: destructive ? "#cc5555" : disabled ? colors.textDim : colors.text,
         fontFamily: font,
         fontSize: 18,
         padding: isActive ? "9px 10px 7px" : "8px 10px",

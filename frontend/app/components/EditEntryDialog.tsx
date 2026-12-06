@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DialogOverlay, DialogBox } from "~/components/W95Dialog";
 import { W95Btn } from "~/components/W95Btn";
-import { C, font, sunkenBorder } from "~/utils/win95";
+import { colors, font, sunkenBorder } from "~/utils/win95";
 import type { Entry } from "~/types/api";
 
 interface EditEntryDialogProps {
@@ -49,7 +49,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
               fontSize: 15,
               padding: "4px 8px",
               flex: 1,
-              color: type === "credit" ? C.cyan : C.textMuted,
+              color: type === "credit" ? colors.cyan : colors.textMuted,
             }}
           >
             {type === "credit" ? "▲ CREDIT" : "  CREDIT"}
@@ -57,7 +57,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
         </div>
 
         {/* Amount */}
-        <div style={{ color: C.textMuted, fontSize: 14, marginBottom: 4, fontFamily: font }}>
+        <div style={{ color: colors.textMuted, fontSize: 14, marginBottom: 4, fontFamily: font }}>
           AMOUNT
         </div>
         <input
@@ -67,7 +67,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
           style={{
             ...sunkenBorder,
             backgroundColor: "#080808",
-            color: C.text,
+            color: colors.text,
             fontFamily: font,
             fontSize: 22,
             padding: "6px 10px",
@@ -79,7 +79,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
         />
 
         {/* Memo */}
-        <div style={{ color: C.textMuted, fontSize: 14, marginBottom: 4, fontFamily: font }}>
+        <div style={{ color: colors.textMuted, fontSize: 14, marginBottom: 4, fontFamily: font }}>
           MEMO
         </div>
         <input
@@ -90,7 +90,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
           style={{
             ...sunkenBorder,
             backgroundColor: "#080808",
-            color: C.text,
+            color: colors.text,
             fontFamily: font,
             fontSize: 22,
             padding: "6px 10px",

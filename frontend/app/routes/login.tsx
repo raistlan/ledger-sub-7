@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { redirect } from "react-router";
 import type { Route } from "./+types/login";
-import { C, font, raisedBorder } from "~/utils/win95";
+import { colors, font, raisedBorder } from "~/utils/win95";
 import { ApiClient } from "~/lib/api.server";
 
 export async function loader({ request, url }: Route.LoaderArgs) {
@@ -30,7 +30,7 @@ export default function LoginPage({ loaderData }: Route.ComponentProps) {
       style={{
         width: "100%",
         height: "100%",
-        backgroundColor: C.bg,
+        backgroundColor: colors.bg,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -43,12 +43,12 @@ export default function LoginPage({ loaderData }: Route.ComponentProps) {
       {/* Logo */}
       <div
         style={{
-          color: C.text,
+          color: colors.text,
           fontSize: 112,
           lineHeight: 1,
           letterSpacing: "-4px",
           marginBottom: 4,
-          textShadow: `0 0 40px ${C.cyan}22, 0 0 80px ${C.cyan}11`,
+          textShadow: `0 0 40px ${colors.cyan}22, 0 0 80px ${colors.cyan}11`,
         }}
       >
         L₇
@@ -57,7 +57,7 @@ export default function LoginPage({ loaderData }: Route.ComponentProps) {
       {/* Subtitle */}
       <div
         style={{
-          color: C.textMuted,
+          color: colors.textMuted,
           fontSize: 17,
           letterSpacing: "0.3em",
           marginBottom: 64,
@@ -93,8 +93,8 @@ export default function LoginPage({ loaderData }: Route.ComponentProps) {
         onTouchEnd={() => setPressed(false)}
         style={{
           ...raisedBorder(pressed),
-          backgroundColor: C.surface,
-          color: C.text,
+          backgroundColor: colors.surface,
+          color: colors.text,
           fontFamily: font,
           fontSize: 20,
           letterSpacing: "0.06em",
@@ -114,7 +114,7 @@ export default function LoginPage({ loaderData }: Route.ComponentProps) {
         style={{
           position: "absolute",
           bottom: 20,
-          color: C.textDim,
+          color: colors.textDim,
           fontSize: 14,
           letterSpacing: "0.1em",
         }}

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, Suspense } from "react"
 import { useNavigation, useNavigate, useSubmit, redirect } from "react-router";
 import { Await } from "react-router";
 import type { Route } from "./+types/home";
-import { C, font, raisedBorder, sunkenBorder } from "~/utils/win95";
+import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { evalExpression } from "~/utils/calculator";
 import {
@@ -123,8 +123,8 @@ interface PendingEntry {
 // ── HomeEntriesSkeleton ──────────────────────────────────────────────────────
 
 const headerStyle = {
-  backgroundColor: C.surface,
-  borderBottom: `2px solid ${C.borderDark}`,
+  backgroundColor: colors.surface,
+  borderBottom: `2px solid ${colors.borderDark}`,
   padding: "10px 12px 8px",
   flexShrink: 0,
 } as const;
@@ -154,14 +154,14 @@ export function HomeEntriesSkeleton({
           }}
         >
           <div>
-            <div style={{ color: C.text, fontSize: 30, lineHeight: 1.1 }}>
+            <div style={{ color: colors.text, fontSize: 30, lineHeight: 1.1 }}>
               $---.--
-              <span style={{ color: C.textMuted, fontSize: 22 }}>
+              <span style={{ color: colors.textMuted, fontSize: 22 }}>
                 {" "}
                 / ${fmt(budget.weekly_amount)}
               </span>
             </div>
-            <div style={{ color: C.textMuted, fontSize: 17, marginTop: 2 }}>
+            <div style={{ color: colors.textMuted, fontSize: 17, marginTop: 2 }}>
               <span>--%</span>
               {"  •  "}
               <span>{daysLeft} DAYS LEFT</span>
@@ -179,7 +179,7 @@ export function HomeEntriesSkeleton({
           justifyContent: "center",
         }}
       >
-        <div style={{ color: C.textDim, fontSize: 18 }}>LOADING...</div>
+        <div style={{ color: colors.textDim, fontSize: 18 }}>LOADING...</div>
       </div>
     </>
   );
@@ -259,15 +259,15 @@ export function HomeEntriesSection({
           }}
         >
           <div>
-            <div style={{ color: C.text, fontSize: 30, lineHeight: 1.1 }}>
+            <div style={{ color: colors.text, fontSize: 30, lineHeight: 1.1 }}>
               ${fmt(net)}
-              <span style={{ color: C.textMuted, fontSize: 22 }}>
+              <span style={{ color: colors.textMuted, fontSize: 22 }}>
                 {" "}
                 / ${fmt(budget.weekly_amount)}
               </span>
             </div>
-            <div style={{ color: C.textMuted, fontSize: 17, marginTop: 2 }}>
-              <span style={{ color: overBudget ? "#cc4444" : C.text }}>
+            <div style={{ color: colors.textMuted, fontSize: 17, marginTop: 2 }}>
+              <span style={{ color: overBudget ? "#cc4444" : colors.text }}>
                 {`${pct}%`}
               </span>
               {"  •  "}
@@ -307,7 +307,7 @@ export function HomeEntriesSection({
               {showSep && (
                 <div
                   style={{
-                    borderTop: `1px solid ${C.borderDark}`,
+                    borderTop: `1px solid ${colors.borderDark}`,
                     margin: "2px 0",
                   }}
                 />
@@ -329,7 +329,7 @@ export function HomeEntriesSection({
           {entries.length === 0 && (
             <div
               style={{
-                color: C.textDim,
+                color: colors.textDim,
                 fontSize: 18,
                 padding: "20px 12px",
                 textAlign: "center",
@@ -532,7 +532,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       style={{
         width: "100%",
         height: "100%",
-        backgroundColor: C.bg,
+        backgroundColor: colors.bg,
         display: "flex",
         flexDirection: "column",
         fontFamily: font,
@@ -587,7 +587,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           right: 12,
           background: "none",
           border: "none",
-          color: C.textMuted,
+          color: colors.textMuted,
           fontSize: 26,
           cursor: "pointer",
           padding: "2px 6px",
@@ -602,8 +602,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       {/* ── CALCULATOR ── */}
       <div
         style={{
-          backgroundColor: C.surface,
-          borderTop: `2px solid ${C.borderDark}`,
+          backgroundColor: colors.surface,
+          borderTop: `2px solid ${colors.borderDark}`,
           padding: "8px 8px 10px",
           flexShrink: 0,
         }}
@@ -626,7 +626,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
                   fontSize: 15,
                   padding: "4px 8px",
                   flex: 1,
-                  color: entryType === "credit" ? C.cyan : C.textMuted,
+                  color: entryType === "credit" ? colors.cyan : colors.textMuted,
                 }}
               >
                 {entryType === "credit" ? "▲ CREDIT" : "  CREDIT"}
@@ -638,7 +638,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
               style={{
                 ...sunkenBorder,
                 backgroundColor: "#080808",
-                color: C.text,
+                color: colors.text,
                 fontFamily: font,
                 fontSize: 28,
                 padding: "8px 12px",
@@ -675,8 +675,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
                           ...raisedBorder(false),
                           flex: isDouble ? 2 : 1,
                           height: 52,
-                          backgroundColor: isEq ? "#000066" : C.surface,
-                          color: isEq ? "#88aaff" : C.text,
+                          backgroundColor: isEq ? "#000066" : colors.surface,
+                          color: isEq ? "#88aaff" : colors.text,
                           fontFamily: font,
                           fontSize: 22,
                           cursor: "pointer",
@@ -699,7 +699,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           <div style={{ padding: "4px 0" }}>
             <div
               style={{
-                color: C.textMuted,
+                color: colors.textMuted,
                 fontSize: 16,
                 letterSpacing: "0.08em",
                 marginBottom: 4,
@@ -707,9 +707,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             >
               MEMO:
             </div>
-            <div style={{ color: C.text, fontSize: 24, marginBottom: 10 }}>
+            <div style={{ color: colors.text, fontSize: 24, marginBottom: 10 }}>
               {pendingExpr || "?"}{" "}
-              <span style={{ color: C.textMuted, fontSize: 18 }}>
+              <span style={{ color: colors.textMuted, fontSize: 18 }}>
                 ({entryType.toUpperCase()})
               </span>
             </div>
@@ -734,7 +734,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
               style={{
                 ...sunkenBorder,
                 backgroundColor: "#080808",
-                color: C.text,
+                color: colors.text,
                 fontFamily: font,
                 fontSize: 24,
                 padding: "8px 12px",
@@ -785,13 +785,13 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             top: 48,
             right: 10,
             width: 170,
-            backgroundColor: C.surface,
+            backgroundColor: colors.surface,
             borderStyle: "solid",
             borderWidth: 2,
-            borderTopColor: C.borderLight,
-            borderLeftColor: C.borderLight,
-            borderBottomColor: C.borderDark,
-            borderRightColor: C.borderDark,
+            borderTopColor: colors.borderLight,
+            borderLeftColor: colors.borderLight,
+            borderBottomColor: colors.borderDark,
+            borderRightColor: colors.borderDark,
             zIndex: 200,
           }}
         >
@@ -806,11 +806,11 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
                 navigate(item.path);
               }}
               style={{
-                color: C.text,
+                color: colors.text,
                 fontSize: 20,
                 padding: "8px 14px",
                 cursor: "pointer",
-                borderBottom: `1px solid ${C.borderDark}`,
+                borderBottom: `1px solid ${colors.borderDark}`,
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLDivElement).style.backgroundColor =
@@ -825,7 +825,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             </div>
           ))}
           <div
-            style={{ borderTop: `1px solid ${C.borderMid}`, margin: "2px 0" }}
+            style={{ borderTop: `1px solid ${colors.borderMid}`, margin: "2px 0" }}
           />
           <div
             onClick={handleLogout}

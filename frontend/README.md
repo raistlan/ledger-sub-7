@@ -66,7 +66,7 @@ app/
 ├── types/
 │   └── api.ts             # Shared TypeScript types (Entry, Budget, User, …)
 └── utils/
-    ├── win95.ts           # Color palette, fonts, border helpers (C, font, raisedBorder, sunkenBorder)
+    ├── win95.ts           # Color palette, fonts, border helpers (colors, font, raisedBorder, sunkenBorder)
     ├── calculator.ts      # Expression evaluator (evalExpression)
     ├── fmt.ts             # Currency formatter
     └── weeks.ts           # Week boundary and date label utilities
@@ -75,7 +75,7 @@ app/
 ## Key Patterns
 
 ### Win95 styling
-All visual styling is done with inline styles using constants from `utils/win95.ts`. `C` is the color palette, `font` is the monospace stack, and `raisedBorder`/`sunkenBorder` return `CSSProperties` objects for the beveled Win95 look. TailwindCSS is available but not used for the core UI.
+All visual styling is done with inline styles using constants from `utils/win95.ts`. `colors` is the color palette, `font` is the monospace stack, and `raisedBorder`/`sunkenBorder` return `CSSProperties` objects for the beveled Win95 look. TailwindCSS is available but not used for the core UI.
 
 ### Route data flow
 Each route exports a `loader` (reads data) and optionally an `action` (handles mutations). The backend API client lives in `lib/api.server.ts` — it runs server-side only, attaches the JWT cookie from the incoming request, and throws on non-2xx responses.

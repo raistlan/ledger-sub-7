@@ -1,7 +1,7 @@
 // Win95 retro dark theme style constants for L₇ Ledger Sub 7
 import type { CSSProperties } from "react";
 
-export const C = {
+export const colors = {
   bg: "#0d0d0d",
   surface: "#1c1c1c",
   surfaceAlt: "#222222",
@@ -24,10 +24,10 @@ export function raisedBorder(active = false): CSSProperties {
   return {
     borderStyle: "solid",
     borderWidth: 2,
-    borderTopColor: active ? C.borderDark : C.borderLight,
-    borderLeftColor: active ? C.borderDark : C.borderLight,
-    borderBottomColor: active ? C.borderLight : C.borderDark,
-    borderRightColor: active ? C.borderLight : C.borderDark,
+    borderTopColor: active ? colors.borderDark : colors.borderLight,
+    borderLeftColor: active ? colors.borderDark : colors.borderLight,
+    borderBottomColor: active ? colors.borderLight : colors.borderDark,
+    borderRightColor: active ? colors.borderLight : colors.borderDark,
   };
 }
 
@@ -35,20 +35,20 @@ export function raisedBorder(active = false): CSSProperties {
 export const sunkenBorder: CSSProperties = {
   borderStyle: "solid",
   borderWidth: 2,
-  borderTopColor: C.borderDark,
-  borderLeftColor: C.borderDark,
-  borderBottomColor: C.borderLight,
-  borderRightColor: C.borderLight,
+  borderTopColor: colors.borderDark,
+  borderLeftColor: colors.borderDark,
+  borderBottomColor: colors.borderLight,
+  borderRightColor: colors.borderLight,
 };
 
 /** Outer panel border (dialog boxes, main windows) */
 export const outerBorder: CSSProperties = {
   borderStyle: "solid",
   borderWidth: 2,
-  borderTopColor: C.borderLight,
-  borderLeftColor: C.borderLight,
-  borderBottomColor: C.borderDark,
-  borderRightColor: C.borderDark,
+  borderTopColor: colors.borderLight,
+  borderLeftColor: colors.borderLight,
+  borderBottomColor: colors.borderDark,
+  borderRightColor: colors.borderDark,
 };
 
 // Linear interpolation helper

@@ -1,5 +1,5 @@
 import { useRouteError, isRouteErrorResponse, useLocation } from "react-router";
-import { C, font, raisedBorder } from "~/utils/win95";
+import { colors, font, raisedBorder } from "~/utils/win95";
 
 /**
  * Route-level ErrorBoundary for 401 Unauthorized errors.
@@ -26,8 +26,8 @@ export function SessionExpiredBoundary() {
           alignItems: "center",
           justifyContent: "center",
           fontFamily: font,
-          backgroundColor: C.bg,
-          color: C.text,
+          backgroundColor: colors.bg,
+          color: colors.text,
           padding: 20,
           boxSizing: "border-box",
         }}
@@ -38,7 +38,7 @@ export function SessionExpiredBoundary() {
         <div
           style={{
             fontSize: 20,
-            color: C.textMuted,
+            color: colors.textMuted,
             textAlign: "center",
             marginBottom: 32,
           }}
@@ -49,8 +49,8 @@ export function SessionExpiredBoundary() {
           href={`/login?redirectTo=${redirectTo}`}
           style={{
             ...raisedBorder(false),
-            backgroundColor: C.surface,
-            color: C.text,
+            backgroundColor: colors.surface,
+            color: colors.text,
             fontFamily: font,
             fontSize: 20,
             letterSpacing: "0.06em",

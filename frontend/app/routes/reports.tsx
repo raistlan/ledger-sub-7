@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useFetcher, useNavigate } from "react-router";
 import type { Route } from "./+types/reports";
-import { C, font, raisedBorder, sunkenBorder } from "~/utils/win95";
+import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { getWeekStart, getWeekEnd, toISODate } from "~/utils/weeks";
 import { ReportEntryRow } from "~/components/EntryRow";
@@ -142,7 +142,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
       style={{
         width: "100%",
         height: "100%",
-        backgroundColor: C.bg,
+        backgroundColor: colors.bg,
         display: "flex",
         flexDirection: "column",
         fontFamily: font,
@@ -153,7 +153,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
       {/* Title bar */}
       <div
         style={{
-          backgroundColor: C.titleBar,
+          backgroundColor: colors.titleBar,
           padding: "6px 12px",
           display: "flex",
           alignItems: "center",
@@ -165,8 +165,8 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
           onClick={() => navigate("/")}
           style={{
             ...raisedBorder(),
-            backgroundColor: C.surface,
-            color: C.text,
+            backgroundColor: colors.surface,
+            color: colors.text,
             fontFamily: font,
             fontSize: 18,
             padding: "3px 12px",
@@ -187,7 +187,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
       <div
         style={{
           padding: "10px 10px 8px",
-          borderBottom: `1px solid ${C.borderDark}`,
+          borderBottom: `1px solid ${colors.borderDark}`,
           flexShrink: 0,
           position: "relative",
         }}
@@ -231,13 +231,13 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
               position: "absolute",
               top: "100%",
               right: 10,
-              backgroundColor: C.surface,
+              backgroundColor: colors.surface,
               borderStyle: "solid",
               borderWidth: 2,
-              borderTopColor: C.borderLight,
-              borderLeftColor: C.borderLight,
-              borderBottomColor: C.borderDark,
-              borderRightColor: C.borderDark,
+              borderTopColor: colors.borderLight,
+              borderLeftColor: colors.borderLight,
+              borderBottomColor: colors.borderDark,
+              borderRightColor: colors.borderDark,
               zIndex: 200,
               minWidth: 200,
             }}
@@ -245,11 +245,11 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
             <div
               onClick={() => handleRangeChange("THIS YEAR")}
               style={{
-                color: C.text,
+                color: colors.text,
                 fontSize: 18,
                 padding: "8px 12px",
                 cursor: "pointer",
-                borderBottom: `1px solid ${C.borderDark}`,
+                borderBottom: `1px solid ${colors.borderDark}`,
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLDivElement).style.backgroundColor =
@@ -264,7 +264,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
             </div>
             <div
               style={{
-                color: C.textDim,
+                color: colors.textDim,
                 fontSize: 18,
                 padding: "8px 12px",
                 cursor: "default",
@@ -281,7 +281,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
         style={{
           margin: "10px 10px 0",
           ...sunkenBorder,
-          backgroundColor: C.surfaceAlt,
+          backgroundColor: colors.surfaceAlt,
           padding: "10px 12px",
           flexShrink: 0,
         }}
@@ -292,7 +292,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
           {
             label: "CREDITS",
             val: `$${fmt(activeSummary.total_credits)}`,
-            color: C.cyan,
+            color: colors.cyan,
           },
           { label: "NET", val: `$${fmt(activeSummary.net_spent)}` },
         ].map((row) => (
@@ -302,7 +302,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
           >
             <span
               style={{
-                color: C.textMuted,
+                color: colors.textMuted,
                 fontSize: 18,
                 minWidth: 80,
                 letterSpacing: "0.04em",
@@ -310,7 +310,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
             >
               {row.label}:
             </span>
-            <span style={{ color: row.color ?? C.text, fontSize: 18 }}>
+            <span style={{ color: row.color ?? colors.text, fontSize: 18 }}>
               {row.val}
             </span>
           </div>
@@ -324,7 +324,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
         {!hasData ? (
           <div
             style={{
-              color: C.textMuted,
+              color: colors.textMuted,
               fontSize: 18,
               padding: "20px 10px",
               textAlign: "center",
@@ -341,12 +341,12 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
                   display: "flex",
                   alignItems: "center",
                   padding: "6px 10px",
-                  color: C.textMuted,
+                  color: colors.textMuted,
                   fontSize: 16,
                   letterSpacing: "0.06em",
-                  borderTop: `1px solid ${C.borderDark}`,
-                  borderBottom: `1px solid ${C.borderDark}`,
-                  backgroundColor: C.surfaceAlt,
+                  borderTop: `1px solid ${colors.borderDark}`,
+                  borderBottom: `1px solid ${colors.borderDark}`,
+                  backgroundColor: colors.surfaceAlt,
                   gap: 8,
                 }}
               >

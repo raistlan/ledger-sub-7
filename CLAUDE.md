@@ -141,7 +141,7 @@ Each commit should do one thing. A migration, a router change, a component extra
 
 ### Frontend Patterns
 
-**Win95 Styling:** Use `utils/win95.ts` constants (`C`, `font`, border helpers) for all UI. Do not hardcode hex colors or font names inline — go through the utility.
+**Win95 Styling:** Use `utils/win95.ts` constants (`colors`, `font`, border helpers) for all UI. Do not hardcode hex colors or font names inline — go through the utility.
 
 **Dialog State Machine:** Modal state is managed as a single `dialogPhase` string union, not separate open/close booleans. When adding a new dialog, extend the union — don't introduce a new independent boolean.
 

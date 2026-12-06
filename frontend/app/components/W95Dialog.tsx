@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { C, font, raisedBorder } from "~/utils/win95";
+import { colors, font, raisedBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { W95Btn } from "~/components/W95Btn";
 
@@ -50,13 +50,13 @@ export function DialogBox({
   return (
     <div
       style={{
-        backgroundColor: C.surface,
+        backgroundColor: colors.surface,
         borderStyle: "solid",
         borderWidth: 2,
-        borderTopColor: C.borderLight,
-        borderLeftColor: C.borderLight,
-        borderBottomColor: C.borderDark,
-        borderRightColor: C.borderDark,
+        borderTopColor: colors.borderLight,
+        borderLeftColor: colors.borderLight,
+        borderBottomColor: colors.borderDark,
+        borderRightColor: colors.borderDark,
         width: "100%",
         maxWidth: 340,
         fontFamily: font,
@@ -65,18 +65,18 @@ export function DialogBox({
       {/* Title bar */}
       <div
         style={{
-          backgroundColor: C.titleBar,
+          backgroundColor: colors.titleBar,
           padding: "4px 8px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
         }}
       >
-        <span style={{ color: C.titleBarText, fontSize: 18, letterSpacing: "0.05em" }}>
+        <span style={{ color: colors.titleBarText, fontSize: 18, letterSpacing: "0.05em" }}>
           {title}
         </span>
         <span
-          style={{ color: C.titleBarText, fontSize: 14, cursor: "pointer" }}
+          style={{ color: colors.titleBarText, fontSize: 14, cursor: "pointer" }}
           onClick={onClose}
           aria-label="Close"
         >
@@ -124,10 +124,10 @@ export function PartialCentsDialog({ amount, onCancel, onRoundDown, onRoundUp }:
           </>
         }
       >
-        <div style={{ color: C.textMuted, fontSize: 18, marginBottom: 8 }}>
+        <div style={{ color: colors.textMuted, fontSize: 18, marginBottom: 8 }}>
           Amount has more than 2 decimal places.
         </div>
-        <div style={{ color: C.text, fontSize: 34, letterSpacing: "0.04em" }}>
+        <div style={{ color: colors.text, fontSize: 34, letterSpacing: "0.04em" }}>
           ${amount.toFixed(3)}
         </div>
       </DialogBox>
@@ -152,11 +152,11 @@ export function NegativeResultDialog({ amount, onCancel, onMakePositive, onAddAs
           <>
             <W95Btn onClick={onCancel} style={{ fontSize: 16 }}>CANCEL</W95Btn>
             <W95Btn onClick={onMakePositive} style={{ fontSize: 16 }}>+${fmt(Math.abs(amount))}</W95Btn>
-            <W95Btn onClick={onAddAsCredit} style={{ fontSize: 16, color: C.cyan }}>ADD AS CR</W95Btn>
+            <W95Btn onClick={onAddAsCredit} style={{ fontSize: 16, color: colors.cyan }}>ADD AS CR</W95Btn>
           </>
         }
       >
-        <div style={{ color: C.textMuted, fontSize: 18, marginBottom: 8 }}>
+        <div style={{ color: colors.textMuted, fontSize: 18, marginBottom: 8 }}>
           Result is negative.
         </div>
         <div style={{ color: "#cc4444", fontSize: 34, letterSpacing: "0.04em" }}>

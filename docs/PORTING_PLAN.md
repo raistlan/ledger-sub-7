@@ -55,7 +55,7 @@ Before porting any screen, extract these — they are currently duplicated acros
 
 Copy `figma_make_one_shot/src/app/components/win95.ts` verbatim. This is the design token file for the entire app:
 
-- `C` — color palette object
+- `colors` — color palette object
 - `font` — VT323 font stack string
 - `raisedBorder(active?)` — Win95 raised border as `CSSProperties`
 - `sunkenBorder` — Win95 sunken border as `CSSProperties`
@@ -108,7 +108,7 @@ The Figma Make output uses **100% inline `style={{}}`** via `CSSProperties` obje
 
 - **Keep inline:** anything that depends on runtime values — `raisedBorder(pressed)`, pip colors, budget percentage colors, conditional backgrounds. These can't be expressed as static Tailwind classes.
 - **Convert to Tailwind:** layout, padding, margin, font-size, flex direction, overflow, position. These are static and benefit from Tailwind's utility classes for consistency.
-- **The `win95.ts` constants** (`C`, `raisedBorder`, `sunkenBorder`, etc.) stay as-is regardless of the Tailwind strategy — they're used inline everywhere and are the source of truth for the aesthetic.
+- **The `win95.ts` constants** (`colors`, `raisedBorder`, `sunkenBorder`, etc.) stay as-is regardless of the Tailwind strategy — they're used inline everywhere and are the source of truth for the aesthetic.
 
 ---
 

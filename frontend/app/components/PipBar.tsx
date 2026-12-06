@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { C, getNormalPipColor, getOverBudgetPipColor } from "~/utils/win95";
+import { colors, getNormalPipColor, getOverBudgetPipColor } from "~/utils/win95";
 
 interface PipBarProps {
   percentage: number; // 0–100+ (>100 triggers over-budget mode)
@@ -39,8 +39,8 @@ export const PipBar = memo(function PipBar({ percentage, overBudget }: PipBarPro
               backgroundColor: bgColor,
               borderStyle: "solid",
               borderWidth: 1,
-              borderTopColor: isFilled ? "rgba(255,255,255,0.15)" : C.borderDark,
-              borderLeftColor: isFilled ? "rgba(255,255,255,0.15)" : C.borderDark,
+              borderTopColor: isFilled ? "rgba(255,255,255,0.15)" : colors.borderDark,
+              borderLeftColor: isFilled ? "rgba(255,255,255,0.15)" : colors.borderDark,
               borderBottomColor: isFilled ? "rgba(0,0,0,0.4)" : "#111",
               borderRightColor: isFilled ? "rgba(0,0,0,0.4)" : "#111",
             }}

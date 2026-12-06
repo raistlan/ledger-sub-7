@@ -18,15 +18,15 @@ The navy is `#000080`, the app's theme color, set in two places:
 
 In `display: standalone`, Android paints the system bars in the theme color.
 The app didn't render them, and the 2026-07-27 safe-area fix didn't cause them.
-That fix pads `.app-panel` in `C.bg`, which is why there's a thin dark strip
+That fix pads `.app-panel` in `colors.bg`, which is why there's a thin dark strip
 between the keypad and the bottom bar.
 
 ## Approach
 
-Make the system bars match the app shell by setting the theme color to `C.bg`
+Make the system bars match the app shell by setting the theme color to `colors.bg`
 (`#0d0d0d`):
 
-1. `root.tsx`: the meta tag reads `C.bg` from `utils/win95.ts` instead of a
+1. `root.tsx`: the meta tag reads `colors.bg` from `utils/win95.ts` instead of a
    hardcoded hex. Chrome picks this up on the next page load.
 2. `manifest.json`: `theme_color` → `#0d0d0d`. The splash `background_color`
    also changes from teal `#008080` → `#0d0d0d`, so launch doesn't flash teal
