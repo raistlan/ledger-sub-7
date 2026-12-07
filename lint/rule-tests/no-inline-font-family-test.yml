@@ -1,0 +1,10 @@
+id: no-inline-font-family
+valid:
+  - 'const s = { fontFamily: font };'                         # routes/reports.tsx, the fix
+  - 'const s = { fontFamily: font, fontSize: 14 };'
+  - 'const label = "fontFamily";'
+invalid:
+  - 'const s = { fontFamily: "VT323, monospace" };'
+  - "const s = { fontFamily: 'Courier New' };"
+  - 'const s = { fontFamily: `${name}, monospace` };'
+  - 'const s = { "fontFamily": "monospace" };'
