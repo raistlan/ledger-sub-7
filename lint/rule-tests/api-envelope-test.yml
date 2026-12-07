@@ -1,0 +1,26 @@
+id: api-envelope
+valid:
+  - |
+    @router.get("/entries")
+    async def list_entries():
+        return {"data": [], "pagination": {"limit": 10}}
+  - |
+    @router.delete("/entries/{id}")
+    async def delete_entry(id):
+        return {"data": {"ok": True}}
+  - |
+    @router.get("/auth/login")
+    async def login():
+        return RedirectResponse(url)
+  - |
+    def entry_to_dict(e):
+        return {"id": str(e.id)}
+invalid:
+  - |
+    @router.get("/entries/{id}")
+    async def get_entry(id):
+        return entry_to_dict(entry)
+  - |
+    @router.post("/budget")
+    async def update_budget():
+        return {"id": "x", "weekly_amount": 200}

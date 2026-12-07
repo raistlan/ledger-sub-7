@@ -1,0 +1,26 @@
+id: api-envelope
+language: Python
+severity: error
+message: 'Endpoint returns a body without the {"data": ...} envelope'
+note: |
+  Fix: return {"data": ...} on success. For errors, raise HTTPException;
+  app/main.py's handlers wrap it in {"error": {...}}. Returning a Response
+  object (redirects, cookies) is fine.
+files:
+  - backend/app/routers/**/*.py
+rule:
+  kind: return_statement
+  inside:
+    stopBy: end
+    kind: decorated_definition
+    has:
+      kind: decorator
+      regex: "^@router\\.(get|post|put|patch|delete)\\b"
+  not:
+    any:
+      - has:
+          kind: dictionary
+          has:
+            kind: pair
+            has: { field: key, regex: "^[\"'](data|error)[\"']$" }
+      - has: { kind: call, regex: "Response\\(" }
