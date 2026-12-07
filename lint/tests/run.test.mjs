@@ -9,10 +9,12 @@ import { fileURLToPath } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const AST_GREP = path.join(REPO, "node_modules/.bin/ast-grep");
+const OXLINT = path.join(REPO, "node_modules/.bin/oxlint");
+const RUFF = path.join(REPO, "backend/.venv/bin/ruff");
 
 function makeRepo() {
   const dir = mkdtempSync(path.join(process.env.L7_TEST_TMP || tmpdir(), "l7-lint-"));
-  for (const p of ["sgconfig.yml", "lint/rules", "lint/lib", "lint/run.mjs"]) {
+  for (const p of ["sgconfig.yml", ".oxlintrc.json", "backend/ruff.toml", "lint/rules", "lint/lib", "lint/run.mjs"]) {
     cpSync(path.join(REPO, p), path.join(dir, p), { recursive: true });
   }
   mkdirSync(path.join(dir, "frontend/app"), { recursive: true });
@@ -28,7 +30,7 @@ function run(dir, args, env = {}) {
   const r = spawnSync("node", ["lint/run.mjs", ...args], {
     cwd: dir,
     encoding: "utf8",
-    env: { ...process.env, L7_AST_GREP: AST_GREP, L7_BASELINE_GROW: "", ...env },
+    env: { ...process.env, L7_AST_GREP: AST_GREP, L7_OXLINT: OXLINT, L7_RUFF: RUFF,L7_BASELINE_GROW: "", ...env },
   });
   return { status: r.status, out: r.stdout + r.stderr };
 }
@@ -130,6 +132,40 @@ test("--staged: checks fed by other tools (pytest-warnings) are not orphans", ()
   // Its entry is left alone: "backend" is never a file in scope.
   assert.deepEqual(JSON.parse(read(dir, "lint/baseline.json"))["pytest-warnings"], { backend: 23 });
   git("checkout", "-q", "HEAD", "--", "lint/baseline.json");
+});
+
+test("--staged: an oxlint finding fails as check oxlint, with its rule code", () => {
+  const { dir, git } = repo;
+  write(dir, "frontend/app/c.ts", 'import { a } from "./a";\nexport const y = 1;\n');
+  git("add", "frontend/app/c.ts");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /frontend\/app\/c\.ts:1  \[oxlint\]  eslint\(no-unused-vars\)/);
+  assert.match(r.out, /Rule: \.oxlintrc\.json/);
+  git("reset", "-q", "frontend/app/c.ts");
+});
+
+test("--staged: a ruff finding fails as check ruff, with its rule code", () => {
+  const { dir, git } = repo;
+  mkdirSync(path.join(dir, "backend/app"), { recursive: true });
+  write(dir, "backend/app/m.py", "import os\n\nX = 1\n");
+  git("add", "backend/app/m.py");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /backend\/app\/m\.py:1  \[ruff\]  F401/);
+  assert.match(r.out, /Rule: backend\/ruff\.toml/);
+  git("reset", "-q", "backend/app/m.py");
+});
+
+test("--staged: clean JS and Python files pass every tool", () => {
+  const { dir, git } = repo;
+  mkdirSync(path.join(dir, "backend/app"), { recursive: true });
+  write(dir, "frontend/app/d.ts", "export const z = 1;\n");
+  write(dir, "backend/app/n.py", "X = 1\n");
+  git("add", "frontend/app/d.ts", "backend/app/n.py");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 0, r.out);
+  git("reset", "-q", "frontend/app/d.ts", "backend/app/n.py");
 });
 
 test("--files: reports on the working tree and never writes the baseline", () => {

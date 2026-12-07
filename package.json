@@ -8,6 +8,7 @@
     "lint:test": "ast-grep test --skip-snapshot-tests && node --test 'lint/tests/*.test.mjs'"
   },
   "devDependencies": {
-    "@ast-grep/cli": "0.51.3"
+    "@ast-grep/cli": "0.51.3",
+    "oxlint": "1.96.0"
   }
 }

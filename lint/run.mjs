@@ -6,8 +6,9 @@
 //                                         when violations were fixed, and stages it.
 //   node lint/run.mjs --all [--write]     every tracked file. --write saves lowered counts.
 //
-// Checks: every ast-grep rule in lint/rules/ (one file per rule; id = check name)
-// plus no-suppression-comment (lint/lib/suppressions.mjs).
+// Checks: every ast-grep rule in lint/rules/ (one file per rule; id = check name),
+// no-suppression-comment (lint/lib/suppressions.mjs), and the generic linters as
+// one check each: oxlint (.oxlintrc.json, JS/TS) and ruff (backend/ruff.toml, Python).
 // Baseline: lint/baseline.json, { [check]: { [file]: count } }. Counts may only
 // go down. Raising one is owner-only: L7_BASELINE_GROW=1. Agents must never set it.
 //
@@ -84,7 +85,7 @@ function stagedChanges() {
  */
 function materializeIndex(files) {
   const dir = mkdtempSync(path.join(tmpdir(), "l7-lint-"));
-  const config = git(["ls-files", "-z", "--", "sgconfig.yml", RULES_DIR]).split("\0").filter(Boolean);
+  const config = git(["ls-files", "-z", "--", "sgconfig.yml", OXLINT_CONFIG, RUFF_CONFIG, RULES_DIR]).split("\0").filter(Boolean);
   const all = [...new Set([...files, ...config])];
   if (all.length) git(["checkout-index", "-z", "--stdin", `--prefix=${dir}/`], { input: all.join("\0") });
   return dir;
@@ -101,16 +102,21 @@ function ruleIds(root) {
     .filter(Boolean);
 }
 
-function astGrepBinary() {
-  if (process.env.L7_AST_GREP) return process.env.L7_AST_GREP;
-  const local = path.join(ROOT, "node_modules/.bin/ast-grep");
+/**
+ * A tool's binary: $envVar, else `rel` in this checkout, else in the main checkout
+ * (a git worktree without its own node_modules or venv).
+ */
+function toolBinary(envVar, rel, install) {
+  if (process.env[envVar]) return process.env[envVar];
+  const local = path.join(ROOT, rel);
   if (existsSync(local)) return local;
-  // In a git worktree without its own node_modules, use the main checkout's.
   const common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
-  const main = path.join(path.dirname(common), "node_modules/.bin/ast-grep");
+  const main = path.join(path.dirname(common), rel);
   if (existsSync(main)) return main;
-  throw new RunnerError("ast-grep not found. Run `npm install` in the repo root.");
+  throw new RunnerError(`${path.basename(rel)} not found. ${install}`);
 }
+
+const astGrepBinary = () => toolBinary("L7_AST_GREP", "node_modules/.bin/ast-grep", "Run `npm install` in the repo root.");
 
 /** [{ check, file, line, message, note }] from every ast-grep rule, for `files` under `root`. */
 function runAstGrep(root, files) {
@@ -148,8 +154,68 @@ function runSuppressions(root, files) {
   return out;
 }
 
+// --- Generic linters: one check per tool, counted per file like every other check.
+
+const OXLINT_CONFIG = ".oxlintrc.json";
+const RUFF_CONFIG = "backend/ruff.toml";
+const JS_FILE = /\.(c|m)?(j|t)sx?$/;
+
+/** Run a tool that prints JSON and exits 0 (clean) or 1 (findings); anything else is a crash. */
+function runJsonTool(name, bin, args, root) {
+  const r = spawnSync(bin, args, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 });
+  if (r.error) throw new RunnerError(`${name} failed to start: ${r.error.message}`);
+  if (r.status !== 0 && r.status !== 1) throw new RunnerError(`${name} exited ${r.status}:\n${r.stderr}`);
+  return JSON.parse(r.stdout || "null");
+}
+
+function runOxlint(root, files) {
+  const js = files.filter((f) => JS_FILE.test(f));
+  if (!js.length || !existsSync(path.join(root, OXLINT_CONFIG))) return [];
+  const bin = toolBinary("L7_OXLINT", "node_modules/.bin/oxlint", "Run `npm install` in the repo root.");
+  const out = [];
+  for (let i = 0; i < js.length; i += 500) {
+    const json = runJsonTool("oxlint", bin, ["-c", OXLINT_CONFIG, "-f", "json", ...js.slice(i, i + 500)], root);
+    for (const d of json?.diagnostics ?? []) {
+      out.push({
+        check: "oxlint",
+        file: relativeTo(root, d.filename),
+        line: d.labels?.[0]?.span?.line ?? 1,
+        message: `${d.code}: ${d.message}`,
+        note: `Fix: ${d.help || `see ${d.url || "the oxlint docs for " + d.code}`}`,
+      });
+    }
+  }
+  return out;
+}
+
+function runRuff(root, files) {
+  const py = files.filter((f) => f.endsWith(".py"));
+  if (!py.length || !existsSync(path.join(root, RUFF_CONFIG))) return [];
+  const bin = toolBinary("L7_RUFF", "backend/.venv/bin/ruff", "Run `pip install -r requirements-dev.txt` in backend/'s venv.");
+  const out = [];
+  for (let i = 0; i < py.length; i += 500) {
+    const args = ["check", "--no-cache", "--config", RUFF_CONFIG, "--output-format", "json", ...py.slice(i, i + 500)];
+    for (const d of runJsonTool("ruff", bin, args, root) ?? []) {
+      out.push({
+        check: "ruff",
+        file: relativeTo(root, d.filename),
+        line: d.location?.row ?? 1,
+        message: `${d.code}: ${d.message}`,
+        note: `Fix: ${d.fix?.message || `see ${d.url || "the ruff docs for " + d.code}`}`,
+      });
+    }
+  }
+  return out;
+}
+
+/** Tool output path (absolute, or relative to root) → repo-relative POSIX path. */
+function relativeTo(root, p) {
+  return path.relative(root, path.resolve(root, p)).split(path.sep).join("/");
+}
+
+const TOOL_CONFIG = { oxlint: OXLINT_CONFIG, ruff: RUFF_CONFIG };
 const ruleFile = (check) =>
-  check === suppressions.CHECK ? "lint/lib/suppressions.mjs" : `${RULES_DIR}/${check}.yml`;
+  check === suppressions.CHECK ? "lint/lib/suppressions.mjs" : TOOL_CONFIG[check] ?? `${RULES_DIR}/${check}.yml`;
 
 // --- Output ------------------------------------------------------------------------
 
@@ -214,8 +280,13 @@ function main(argv) {
   }
 
   try {
-    const knownChecks = [...ruleIds(root), suppressions.CHECK, ...EXTERNAL_CHECKS];
-    const violations = [...runAstGrep(root, present), ...runSuppressions(root, present)];
+    const knownChecks = [...ruleIds(root), suppressions.CHECK, "oxlint", "ruff", ...EXTERNAL_CHECKS];
+    const violations = [
+      ...runAstGrep(root, present),
+      ...runSuppressions(root, present),
+      ...runOxlint(root, present),
+      ...runRuff(root, present),
+    ];
     const counts = {};
     for (const v of violations) {
       counts[v.check] ??= {};
