@@ -1,4 +1,3 @@
-import logging
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -12,7 +11,6 @@ from app.dependencies import get_current_user
 from app.models import Entry, User
 from app.utils.week import get_week_end, get_week_start
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 
 MAX_DATE_RANGE_DAYS = 400
@@ -55,7 +53,6 @@ async def get_summary(
         total_credits = sum(
             (e.amount for e in entry_list if e.type == "credit"), Decimal(0)
         )
-        logger.error("rhs 1")
         return {
             "total_spent": float(round(total_spent, 2)),
             "total_credits": float(round(total_credits, 2)),
@@ -93,7 +90,6 @@ async def get_summary(
             )
 
         overall = compute_summary(entries)
-        logger.error("rhs 2")
         return {
             "data": {
                 **overall,
@@ -104,7 +100,7 @@ async def get_summary(
         }
 
     overall = compute_summary(entries)
-    ret = {
+    return {
         "data": {
             **overall,
             "start": start.isoformat(),
@@ -121,5 +117,3 @@ async def get_summary(
             ],
         }
     }
-    logger.error(ret)
-    return ret
