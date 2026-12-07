@@ -176,7 +176,7 @@ Each commit should do one thing. A migration, a router change, a component extra
 
 **Entry Ordering:** `ORDER BY date ASC, created_at ASC` — date first, then insertion order within the same day.
 
-**Modules vs Routers:** HTTP request/response handling belongs in `routers/`. Business logic (validation, aggregation, domain rules) belongs in `modules/`. When a router starts accumulating domain logic, move it. (`backend/app/modules/` doesn't exist yet. Create it the first time logic moves out of a router.)
+**Modules vs Routers:** HTTP request/response handling belongs in `routers/`. Business logic (validation, aggregation, domain rules) belongs in `modules/`. When a router starts accumulating domain logic, move it. `app/modules/` must not import FastAPI or open database sessions. Take plain values or already-queried rows, and raise plain exceptions for the router to turn into HTTP errors. That keeps its tests free of the database.
 
 **API Shape:** All endpoints return `{ "data": ... }` for success and `{ "error": { "code": ..., "message": ..., "details": [...] } }` for errors. Follow this envelope — do not return bare objects.
 
