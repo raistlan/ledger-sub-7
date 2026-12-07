@@ -11,13 +11,21 @@ body {
   margin: 0;
   padding: 0;
   color-scheme: dark;
+  /* The document itself never scrolls: only regions inside the shell do (entry
+     list, reports, settings). This keeps the header in view on mobile even if
+     the shell's height ever disagrees with the visible viewport. */
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* ── Layout shell ────────────────────────────────────────────── */
 
 .app-outer {
   width: 100%;
-  min-height: 100vh;
+  /* dvh, not vh: on mobile 100vh is the *largest* viewport, taller than what
+     is visible, which made the whole page scrollable. */
+  min-height: 100dvh;
   background-color: #008080;
   background-image: repeating-linear-gradient(
     0deg,
@@ -46,7 +54,7 @@ body {
 
 .app-panel {
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   position: relative;
   display: flex;
@@ -81,7 +89,7 @@ body {
 
   .app-panel {
     max-width: 480px;
-    height: min(1080px, calc(100vh - 80px));
+    height: min(1080px, calc(100dvh - 80px));
     box-shadow:
       0 0 60px rgba(0, 0, 120, 0.15),
       0 0 0 2px #3a3a3a;
