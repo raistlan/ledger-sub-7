@@ -1,0 +1,13 @@
+id: week-math-in-week-utils
+language: Python
+severity: error
+message: Inline week arithmetic (% 7) outside app/utils/week.py
+note: |
+  Fix: use get_week_start() / get_week_end() from app/utils/week.py; they respect
+  the user's week_start_day. If you need a new week calculation, add it there.
+files:
+  - backend/app/**/*.py
+ignores:
+  - backend/app/utils/week.py
+rule:
+  pattern: $A % 7

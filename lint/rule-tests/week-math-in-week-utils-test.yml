@@ -1,0 +1,7 @@
+id: week-math-in-week-utils
+valid:
+  - 'start = get_week_start(d, user.week_start_day)'
+  - 'x = n % 10'
+invalid:
+  - 'current_day_index = (d.weekday() + 1) % 7'              # utils/week.py's own code, elsewhere
+  - 'days_since_start = (current_day_index - start_day) % 7'
