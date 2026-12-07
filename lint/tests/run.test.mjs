@@ -168,6 +168,43 @@ test("--staged: clean JS and Python files pass every tool", () => {
   git("reset", "-q", "frontend/app/d.ts", "backend/app/n.py");
 });
 
+test("--staged: a route over 300 lines fails, counted as lines over the limit", () => {
+  const { dir, git } = repo;
+  mkdirSync(path.join(dir, "frontend/app/routes"), { recursive: true });
+  write(dir, "frontend/app/routes/long.tsx", "export const a = 1;\n".repeat(302));
+  git("add", "frontend/app/routes/long.tsx");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /routes\/long\.tsx:301  \[route-length\]  Route file is 302 lines; the limit is 300 \(2 over\)/);
+  assert.match(r.out, /Rule: lint\/lib\/structure\.mjs/);
+  git("reset", "-q", "frontend/app/routes/long.tsx");
+});
+
+test("--staged: a new util needs its test staged with it", () => {
+  const { dir, git } = repo;
+  mkdirSync(path.join(dir, "frontend/app/utils"), { recursive: true });
+  write(dir, "frontend/app/utils/u.ts", "export const u = 1;\n");
+  write(dir, "frontend/app/utils/u.test.ts", "test('u', () => {});\n");
+  git("add", "frontend/app/utils/u.ts");
+  const alone = run(dir, ["--staged"]);
+  assert.equal(alone.status, 1, alone.out);
+  assert.match(alone.out, /utils\/u\.ts:1  \[neighbor-test\]  No test next to it/);
+  git("add", "frontend/app/utils/u.test.ts");
+  const paired = run(dir, ["--staged"]);
+  assert.equal(paired.status, 0, paired.out);
+  git("commit", "-qm", "util with test");
+});
+
+test("--staged: deleting a util's test fails on the util", () => {
+  const { dir, git } = repo;
+  git("rm", "-q", "frontend/app/utils/u.test.ts");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /utils\/u\.ts:1  \[neighbor-test\]/);
+  git("reset", "-q", "HEAD", "--", "frontend/app/utils/u.test.ts");
+  git("checkout", "-q", "--", "frontend/app/utils/u.test.ts");
+});
+
 test("--files: reports on the working tree and never writes the baseline", () => {
   const { dir } = repo;
   const before = read(dir, "lint/baseline.json");

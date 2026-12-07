@@ -8,7 +8,8 @@
 //
 // Checks: every ast-grep rule in lint/rules/ (one file per rule; id = check name),
 // no-suppression-comment (lint/lib/suppressions.mjs), and the generic linters as
-// one check each: oxlint (.oxlintrc.json, JS/TS) and ruff (backend/ruff.toml, Python).
+// one check each: oxlint (.oxlintrc.json, JS/TS) and ruff (backend/ruff.toml, Python),
+// and the structural checks route-length and neighbor-test (lint/lib/structure.mjs).
 // Baseline: lint/baseline.json, { [check]: { [file]: count } }. Counts may only
 // go down. Raising one is owner-only: L7_BASELINE_GROW=1. Agents must never set it.
 //
@@ -20,6 +21,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { applyRatchet, normalize } from "./lib/ratchet.mjs";
 import * as suppressions from "./lib/suppressions.mjs";
+import * as structure from "./lib/structure.mjs";
 
 const T0 = performance.now();
 const BASELINE = "lint/baseline.json";
@@ -213,7 +215,31 @@ function relativeTo(root, p) {
   return path.relative(root, path.resolve(root, p)).split(path.sep).join("/");
 }
 
-const TOOL_CONFIG = { oxlint: OXLINT_CONFIG, ruff: RUFF_CONFIG };
+/** route-length and neighbor-test. `exists` answers for the content being judged (index or tree). */
+function runStructure(root, files, exists) {
+  const out = [];
+  for (const file of files) {
+    out.push(...structure.missingNeighborTest(file, exists));
+    if (/\.tsx?$/.test(file)) out.push(...structure.routeLength(file, readFileSync(path.join(root, file), "utf8")));
+  }
+  return out;
+}
+
+/**
+ * A changed hooks/utils test re-checks its source, so deleting a test fails on the
+ * file it covered. The source joins the scope for every check (all of them scan it),
+ * so its other counts are judged on its real content, not on an empty scan.
+ */
+function withTestedSources(scope, present, exists) {
+  const extra = scope.flatMap(structure.sourceForTest).filter((s) => exists(s) && !scope.includes(s));
+  return { scope: [...scope, ...extra], present: [...present, ...extra] };
+}
+
+const TOOL_CONFIG = {
+  oxlint: OXLINT_CONFIG,
+  ruff: RUFF_CONFIG,
+  ...Object.fromEntries(structure.CHECKS.map((c) => [c, "lint/lib/structure.mjs"])),
+};
 const ruleFile = (check) =>
   check === suppressions.CHECK ? "lint/lib/suppressions.mjs" : TOOL_CONFIG[check] ?? `${RULES_DIR}/${check}.yml`;
 
@@ -264,9 +290,13 @@ function main(argv) {
   let baselineText;
   let tmp;
 
+  let exists;
   if (args.mode === "staged") {
     ({ scope, present, renames } = stagedChanges());
     if (!scope.length) return 0;
+    const index = new Set(git(["ls-files", "-z"]).split("\0").filter(Boolean));
+    exists = (p) => index.has(p);
+    ({ scope, present } = withTestedSources(scope, present, exists));
     tmp = root = materializeIndex(present);
     baselineText = spawnSync("git", ["show", `:${BASELINE}`], { cwd: ROOT, encoding: "utf8" }).stdout || "{}";
   } else {
@@ -275,22 +305,26 @@ function main(argv) {
     } else {
       scope = args.files.map(relative).filter(Boolean);
     }
-    present = scope.filter((f) => existsSync(path.join(ROOT, f)));
+    exists = (p) => existsSync(path.join(ROOT, p));
+    present = scope.filter(exists);
+    ({ scope, present } = withTestedSources(scope, present, exists));
     baselineText = existsSync(path.join(ROOT, BASELINE)) ? readFileSync(path.join(ROOT, BASELINE), "utf8") : "{}";
   }
 
   try {
-    const knownChecks = [...ruleIds(root), suppressions.CHECK, "oxlint", "ruff", ...EXTERNAL_CHECKS];
+    const knownChecks = [...ruleIds(root), suppressions.CHECK, "oxlint", "ruff", ...structure.CHECKS, ...EXTERNAL_CHECKS];
     const violations = [
       ...runAstGrep(root, present),
       ...runSuppressions(root, present),
       ...runOxlint(root, present),
       ...runRuff(root, present),
+      ...runStructure(root, present, exists),
     ];
     const counts = {};
     for (const v of violations) {
       counts[v.check] ??= {};
-      counts[v.check][v.file] = (counts[v.check][v.file] ?? 0) + 1;
+      // weight: route-length counts lines over the limit; everything else counts hits.
+      counts[v.check][v.file] = (counts[v.check][v.file] ?? 0) + (v.weight ?? 1);
     }
 
     const baseline = JSON.parse(baselineText);
