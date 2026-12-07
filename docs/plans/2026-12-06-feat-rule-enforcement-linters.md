@@ -103,8 +103,8 @@ Then one commit per rule, each with its fixtures and baseline:
 | no `new Date()` that can run on the server | ast-grep | 2 | remove | committed `5974e2a` (baseline seeded by the owner); `useLocalToday.ts` exemption removed `75116bd` |
 | `app/modules/` imports no fastapi/sqlalchemy | ast-grep | 0 | keep (design) | committed `a7fe931` |
 | no `% 7` week math outside `utils/week.py` | ast-grep | 0 | remove | committed `4ad191a` |
-| route files ≤ 300 lines | script | 3 | keep (design) | not built |
-| every hook/util has a neighboring test | script | 1 (`utils/api.ts`) | remove | not built |
+| route files ≤ 300 lines | script | 3 | keep (design) | committed `7b0365f`; counts lines over 300, baseline seeded (578, 72, 14); split plan for `home.tsx`: `2026-12-07-refactor-home-route-split.md` |
+| every hook/util has a neighboring test | script | 1 (`utils/api.ts`) | remove | committed `7b0365f`; `utils/api.ts` was unused and deleted (`633dc9a`), so no baseline |
 | every endpoint returns the `{data}` envelope | ast-grep (was: pytest over `app.routes`) | 0 | keep (design) | committed `24bfe69` |
 | oxlint correctness + react-hooks | oxlint | 6 | n/a | findings fixed, wired in `bf4c79d` |
 | ruff `E4,E7,E9,F` | ruff | 5 | n/a | findings fixed, wired in `bf4c79d` |
@@ -123,7 +123,7 @@ Then one commit per rule, each with its fixtures and baseline:
   - a `useEffect` + `setState` version fails oxlint's `react(set-state-in-effect)`;
   - exempting the hook from `no-server-today` would loosen the rule.
 - **oxlint and ruff** are one check each (`oxlint`, `ruff`), counted per file, so the existing ratchet, hooks and failure format cover them. Each runs only when files of its language are in scope. All 11 existing findings were fixed instead of baselined.
-- **Still not built:** the route-length and neighbouring-test scripts.
+- **Remaining:** the `dialogPhase` vs boolean-state check, once the owner decides whether dropdowns count as dialogs.
 
 **Pending (not built):** a `dialogPhase` vs boolean-state check. First settle in `CLAUDE.md` whether dropdowns count as dialogs.
 
