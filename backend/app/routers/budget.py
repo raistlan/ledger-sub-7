@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Budget, User
+from app.modules.amounts import validate_amount
 
 
 class BudgetUpdate(BaseModel):
@@ -17,14 +18,7 @@ class BudgetUpdate(BaseModel):
     @field_validator("weekly_amount")
     @classmethod
     def amount_positive(cls, v: Decimal) -> Decimal:
-        if v <= 0:
-            raise ValueError("weekly_amount must be positive")
-        if v > Decimal("999999.99"):
-            raise ValueError("weekly_amount cannot exceed 999999.99")
-        exp = v.as_tuple().exponent
-        if not isinstance(exp, int) or exp < -2:
-            raise ValueError("weekly_amount cannot have more than 2 decimal places")
-        return v
+        return validate_amount(v, "weekly_amount")
 
 router = APIRouter(prefix="/api/v1/budget", tags=["budget"])
 
