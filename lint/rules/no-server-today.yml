@@ -11,7 +11,6 @@ files:
   - frontend/app/**/*.ts
   - frontend/app/**/*.tsx
 ignores:
-  - frontend/app/hooks/useLocalToday.ts
   - "**/*.test.ts"
   - "**/*.test.tsx"
 rule:
