@@ -14,6 +14,9 @@ const config: Config = {
         module: "CommonJS",
         moduleResolution: "bundler",
         types: ["jest", "node"],
+        // Transpile only: type errors are caught by `npm run typecheck`, which
+        // includes test files. Type-checking here tripled the suite time.
+        isolatedModules: true,
       },
     }],
   },
