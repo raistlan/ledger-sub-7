@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Config drift checks on the staged content, on every commit: db-test settings
+# (when docker-compose.yml or scripts/infra-test.sh is staged), .env templates
+# vs the code that reads them (when either side is staged), and Neon hosts in
+# any staged file. Only the checks the commit touches run. See
+# .githooks/lib/infra-config.mjs.
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+command -v node >/dev/null || {
+  printf '[config]  node not found\n  Fix: install Node 24, then commit again\n' >&2
+  exit 1
+}
+exec node "$ROOT/.githooks/lib/infra-config.mjs" --index

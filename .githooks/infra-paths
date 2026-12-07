@@ -13,5 +13,6 @@ docker-compose.yml
 # The hook covers itself.
 .githooks/infra-paths
 .githooks/pre-commit.d/50-infra-tests
-.githooks/lib/infra-match.mjs
+.githooks/lib/**
 scripts/infra-test.sh
+scripts/infra-stats.sh

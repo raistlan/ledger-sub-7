@@ -31,21 +31,38 @@ COMPOSE=(docker compose -f "$ROOT/docker-compose.yml" -p l7-test --profile test)
 now_us() { echo "${EPOCHREALTIME//[.,]/}"; }
 secs() { printf '%d.%01ds' $(($1 / 1000000)) $(($1 % 1000000 / 100000)); }
 
+TRIGGER="${L7_INFRA_TRIGGER:-manual}" # the hook sets hook-fired
+MATCHED="${L7_INFRA_MATCHED:-0}"
+START_KIND=""
+REPORTED=0
+
 T_START=$(now_us)
 PHASES=()
+PHASE_ARGS=() # name=seconds, for the run history
 phase_t0=0
 phase_begin() { phase_t0=$(now_us); }
-phase_end() { PHASES+=("$1 $(secs $(($(now_us) - phase_t0)))${2:+ ($2)}"); }
+phase_end() {
+  local us=$(($(now_us) - phase_t0))
+  PHASES+=("$1 $(secs $us)${2:+ ($2)}")
+  PHASE_ARGS+=("$1=$(printf '%d.%03d' $((us / 1000000)) $((us % 1000000 / 1000)))")
+}
+phases_csv() { (IFS=,; echo "${PHASE_ARGS[*]}"); }
 
 LOG="$(mktemp)"
-report() {
+TIMINGS="$(mktemp)"
+on_exit() {
   local status=$?
-  rm -f "$LOG"
+  # A run that failed before the report still goes into the history.
+  if ((REPORTED == 0)) && command -v node >/dev/null; then
+    node "$ROOT/.githooks/lib/infra-report.mjs" --phases "$(phases_csv)" --start "${START_KIND:-none}" \
+      --trigger "$TRIGGER" --matched "$MATCHED" --outcome fail >/dev/null 2>&1 || true
+  fi
+  rm -f "$LOG" "$TIMINGS"
   local line="total $(secs $(($(now_us) - T_START)))"
   ((${#PHASES[@]})) && line="$(IFS='|'; echo "${PHASES[*]}" | sed 's/|/ · /g') · $line"
   echo "[infra-tests]  $( ((status == 0)) && echo ok || echo FAILED)  $line" >&2
 }
-trap report EXIT
+trap on_exit EXIT
 
 fail() {
   printf '[infra-tests]  %s\n  Fix: %s\n  Hook: %s   (git log for history)\n' "$1" "$2" "$CALLER" >&2
@@ -104,9 +121,36 @@ PY
 fi
 
 command -v docker >/dev/null || fail "docker not found" "install Docker, then commit again"
+command -v node >/dev/null || fail "node not found" "install Node 24, then run again"
+phase_end checks
+
+# --- 0. config ------------------------------------------------------------------
+# Drift checks (db-test settings, .env templates, Neon hosts). In the hook,
+# .githooks/pre-commit.d/20-config has already run them on the staged content.
+if [[ $TRIGGER == manual ]]; then
+  phase_begin
+  node "$ROOT/.githooks/lib/infra-config.mjs" --tree || exit 1
+  phase_end config
+fi
+
 docker version --format '{{.Server.Version}}' >/dev/null 2>&1 ||
   fail "Docker is not running" "start Docker (Docker Desktop, or: sudo service docker start), then commit again"
-phase_end checks
+
+# --- lock -----------------------------------------------------------------------
+# Every clone and worktree on this machine shares one db-test container, and each
+# run drops and recreates its databases: one run at a time.
+phase_begin
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/l7-infra-test-$DB_PORT.lock"
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  echo "[infra-tests]  waiting for another run to finish: $(cat "$LOCK.holder" 2>/dev/null || echo unknown)" >&2
+  wait_s="${L7_INFRA_LOCK_WAIT:-60}" # override exists only to test the timeout
+  flock -w "$wait_s" 9 ||
+    fail "Another run holds the test DB ($(cat "$LOCK.holder" 2>/dev/null || echo unknown)) and has for over $wait_s s" \
+      "wait for it to finish; if it is stuck, stop that process, then run again"
+fi
+echo "pid $$, $ROOT, started $(date -Iseconds)" >"$LOCK.holder"
+phase_end lock
 
 # --- 1. start -----------------------------------------------------------------
 
@@ -149,6 +193,7 @@ for attempt in 1 2; do
   state=recreated
 done
 phase_end start "$state"
+START_KIND=$([[ $state == reused ]] && echo warm || echo cold)
 
 # --- 2. migrations --------------------------------------------------------------
 
@@ -173,10 +218,18 @@ phase_end migrations
 
 # --- 3. tests -------------------------------------------------------------------
 
+# l7_pytest_timings records exact per-test timings and the warning count.
 phase_begin
-if ! (cd "$BACKEND" && "$PY" -m pytest -q -x -p no:cacheprovider) >&2; then
+if ! (cd "$BACKEND" && L7_TIMINGS_OUT="$TIMINGS" PYTHONPATH="$ROOT/.githooks/lib${PYTHONPATH:+:$PYTHONPATH}" \
+  "$PY" -m pytest -q -x -p no:cacheprovider -p l7_pytest_timings) >&2; then
   phase_end tests "failed"
   fail "Backend tests failed (output above)" \
     "fix the first failure, then run scripts/infra-test.sh until it passes"
 fi
 phase_end tests
+
+# --- 4. report ------------------------------------------------------------------
+# Timing rules, sustained-regression checks, the pytest-warnings ratchet, history.
+REPORTED=1
+node "$ROOT/.githooks/lib/infra-report.mjs" --timings "$TIMINGS" --phases "$(phases_csv)" \
+  --start "$START_KIND" --trigger "$TRIGGER" --matched "$MATCHED" --outcome ok || exit 1

@@ -12,5 +12,8 @@
     "frontend/app/routes/login.tsx": 2,
     "frontend/app/routes/reports.tsx": 2,
     "frontend/app/routes/settings.tsx": 8
+  },
+  "pytest-warnings": {
+    "backend": 23
   }
 }

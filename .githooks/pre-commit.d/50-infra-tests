@@ -27,6 +27,10 @@ if ! staged="$(git diff --cached --name-only --no-renames -z | node "$MATCHER" "
   fail "Could not match staged paths against .githooks/infra-paths" "fix the error above"
 fi
 if [[ -z $staged ]]; then
+  # One history line for the firing rate (scripts/infra-stats.sh). Plain bash to
+  # stay fast; .githooks/lib/history.mjs prunes on the next full run.
+  hist="$(git rev-parse --path-format=absolute --git-common-dir)/l7-infra"
+  mkdir -p "$hist" && printf '{"at":"%s","trigger":"hook-skipped"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$hist/history.jsonl"
   echo "[infra-tests]  no infrastructure paths staged, skipped ($(elapsed))" >&2
   exit 0
 fi
@@ -48,7 +52,8 @@ $(sed 's/^/    /' <<<"$unstaged")" \
 fi
 
 echo "[infra-tests]  infrastructure paths staged ($(wc -l <<<"$staged" | tr -d ' ')), running scripts/infra-test.sh" >&2
-L7_INFRA_CALLER="$HOOK" "$ROOT/scripts/infra-test.sh"
+L7_INFRA_CALLER="$HOOK" L7_INFRA_TRIGGER=hook-fired L7_INFRA_MATCHED="$(wc -l <<<"$staged" | tr -d ' ')" \
+  "$ROOT/scripts/infra-test.sh"
 status=$?
 echo "[infra-tests]  hook total $(elapsed)" >&2
 exit "$status"
