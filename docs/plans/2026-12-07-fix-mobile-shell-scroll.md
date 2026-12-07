@@ -68,7 +68,7 @@ launch); uninstalling and reinstalling the PWA applies it now. No code change.
 
 - [ ] Phone PWA, home with no entries: the page cannot be dragged; no document
       scrollbar; the header stays fully visible.
-- [ ] Phone PWA: the keypad's bottom row (MEMO, =) is fully visible above the
+- [x] Phone PWA: the keypad's bottom row (MEMO, =) is fully visible above the
       gesture bar.
 - [ ] Entry list with many entries still scrolls inside its own area.
 - [ ] Reports and settings still scroll their lists.

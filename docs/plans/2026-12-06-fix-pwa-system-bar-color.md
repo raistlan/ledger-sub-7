@@ -1,7 +1,8 @@
 # Fix: navy status bar and gesture bar on the installed PWA
 
 Date: 2026-12-06
-Status: **implemented**, awaiting on-device confirmation
+Status: **done**. Bars confirmed dark on device after a reinstall (2026-12-07).
+The splash change was reverted at the owner's request; see step 2.
 
 ## Problem statement
 
@@ -28,7 +29,9 @@ Make the system bars match the app shell by setting the theme color to `colors.b
 
 1. `root.tsx`: the meta tag reads `colors.bg` from `utils/win95.ts` instead of a
    hardcoded hex. Chrome picks this up on the next page load.
-2. `manifest.json`: `theme_color` → `#0d0d0d`. The splash `background_color`
+2. `manifest.json`: `theme_color` → `#0d0d0d`. **Reverted 2026-12-07:** the owner
+   prefers the teal splash, so `background_color` is back to `#008080`.
+   `theme_color` alone controls the bars. Originally: the splash `background_color`
    also changes from teal `#008080` → `#0d0d0d`, so launch doesn't flash teal
    before the dark app appears.
 
@@ -44,6 +47,6 @@ an update, uninstall and reinstall.
 
 ## Acceptance criteria
 
-- [ ] Pixel PWA: status bar and gesture bar are near-black, not navy.
-- [ ] Launch splash is dark, not teal.
+- [x] Pixel PWA: status bar and gesture bar are near-black, not navy.
+- [x] ~~Launch splash is dark, not teal.~~ Dropped: splash stays teal.
 - [ ] `npm test`, `npm run typecheck`, `npm run build` pass.
