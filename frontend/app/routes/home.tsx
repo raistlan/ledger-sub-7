@@ -374,7 +374,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   // Edit entry dialog
   const editDialog = useEditEntryDialog();
 
-  const localToday = useLocalToday();
+  const localToday = useLocalToday(today);
 
   // Kebab menu
   const [showKebab, setShowKebab] = useState(false);

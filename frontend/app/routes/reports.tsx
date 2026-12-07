@@ -35,6 +35,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     return {
       user: meResult,
       summary: summaryResult,
+      today: toISODate(getLocalDateFromCookie(cookie)),
     };
   }
 
@@ -52,7 +53,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     }),
   );
 
-  return { user, summary };
+  return { user, summary, today: toISODate(today) };
 }
 
 type Range =
@@ -102,7 +103,7 @@ function computeRange(
 }
 
 export default function ReportsPage({ loaderData }: Route.ComponentProps) {
-  const { user, summary } = loaderData;
+  const { user, summary, today } = loaderData;
   const navigate = useNavigate();
 
   // useFetcher for range changes prevents out-of-order response race
@@ -111,7 +112,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
   const [showMoreDropdown, setShowMoreDropdown] = useState(false);
 
   const activeSummary = fetcher.data?.summary ?? summary;
-  const localToday = useLocalToday();
+  const localToday = useLocalToday(today);
   const todayDate = new Date(localToday + "T12:00:00");
 
   function handleRangeChange(newRange: Range) {
