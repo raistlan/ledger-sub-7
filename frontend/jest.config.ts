@@ -12,7 +12,7 @@ const config: Config = {
         jsx: "react-jsx",
         verbatimModuleSyntax: false,
         module: "CommonJS",
-        moduleResolution: "node",
+        moduleResolution: "bundler",
         types: ["jest", "node"],
       },
     }],
