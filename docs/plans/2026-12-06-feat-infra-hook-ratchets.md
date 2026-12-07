@@ -51,17 +51,24 @@ The owner works on this project in bursts, with gaps of days or weeks. A time wi
 | **a few tests hogging the run** | **concentration rule, every run** | Once the suite has 20 or more tests, the slowest 5% of tests may take at most 50% of total call time. This catches a cluster of moderately slow tests that individually stay under the outlier bar. |
 | any single test | **hard ceiling** | Fails if any test's call time is over 1 s, whatever the medians say. |
 
-- **Measuring tests:**
-  - Use `pytest --durations=0 --durations-min=0`, parsing the `call` lines only, so that session fixtures don't count against whichever test happens to run first. The session `create_all` currently lands on the first test's `setup`.
+- **Measuring tests** (revised 2026-12-07):
+  - Use the `l7_pytest_timings` plugin (`.githooks/lib/`), which records `report.duration` for each phase. pytest's own `--durations` rounds to 10 ms, so the median of these tests shows as 0.00.
+  - Only `call` time counts for the per-test rules, so a session fixture doesn't count against whichever test happens to run first.
   - Setup and teardown time is summed into the "fixture setup" phase and checked as overhead.
-- **Thresholds** (20×, 100 ms, 5%/50%) are first guesses. The implementer measures the real distribution on the current 110 tests and adjusts them before landing, recording the numbers in Results. The suite must pass as it stands.
+- **The outlier rule's reference is the median of tests that take ≥ 1 ms** (revised 2026-12-07). More than half the suite is pure unit tests at about 0.08 ms. Against the median of all tests, every database test is a 1000× "outlier". Among the ≥ 1 ms tests, which are the database tests, the slowest is 2–3× their median.
+- **Thresholds** (20×, 100 ms, 5%/50%) are first guesses. The implementer measures the real distribution and adjusts them before landing, recording the numbers in Results. The suite must pass as it stands.
 - **Not enough history** (fewer than 5 retained runs of that start kind): the sustained checks are skipped, with a one-line notice. The outlier, concentration and ceiling rules need no history, so they always run.
 - **Speed checks don't ratchet.** They compare against a rolling median, so the bar improves on its own as the suite gets faster, and nothing needs to be stored or protected.
 - **Protected files.** Nothing new to protect. The shared baseline is already guarded, and `.githooks/**` and `scripts/infra-test.sh` are already protected by the lint guards.
 
 ### 3. Config drift checks
 
-These form a new first phase of `scripts/infra-test.sh`, called `config`. It runs before Docker is touched and fails fast.
+**Where they run** (revised 2026-12-07). A new `.githooks/pre-commit.d/20-config` runs on **every** commit, reading the **staged** content. It only runs the checks the commit touches:
+- the env-template checks when a template, `app/config.py`, `alembic/env.py` or a `frontend/app` file is staged;
+- the compose pins when `docker-compose.yml` or `scripts/infra-test.sh` is staged;
+- the Neon check on every staged file.
+
+The original plan put these checks only in `scripts/infra-test.sh`. But a frontend commit that reads a new `process.env.X` would never trigger the infra hook, and making that hook fire on frontend paths would run the backend tests on every frontend commit. `scripts/infra-test.sh` still runs the same checks as its first phase, `config`, when it's run by hand. In the hook, `20-config` has already run them. They need no Docker daemon and fail fast.
 
 - **Resolved compose config.** Read it from `docker compose -p l7-test --profile test config --format json`, which handles YAML without adding a dependency. Then pin:
   - the `db-test` image major version is 18;
@@ -77,7 +84,12 @@ These form a new first phase of `scripts/infra-test.sh`, called `config`. It run
   - **Drift that exists today; fix it in the same commit as the check:**
     - `backend/.env.example` has `GOOGLE_REDIRECT_URI`. Settings doesn't declare it and nothing in the backend reads it; the frontend owns that variable. Remove it from the backend template.
     - `frontend/.env.example` is missing `BACKEND_URL`, which `lib/api.server.ts` reads. Add it, with the localhost default `CLAUDE.md` documents.
-- **No Neon hostnames in tracked files.** `git grep` for `neon.tech` across tracked files fails if it finds any.
+- **No Neon hostnames in tracked files.** The check matches a Neon endpoint host (`ep-<id>.<region>…neon.tech`), not the bare word, so docs can still say "Neon".
+- **How the warning ratchet fits the lint runner** (added 2026-12-07):
+  - `lint/run.mjs` learns that `pytest-warnings` is a known check fed by the infra script, so its orphan self-check doesn't flag it.
+  - Seeding the current count is baseline growth, so the **owner** runs it once: `L7_BASELINE_GROW=1 scripts/infra-test.sh`.
+  - In the hook, a lowered count is written and staged. A manual run only reports, except when seeding.
+- **History for skipped commits** is appended by the hook in plain bash, to stay inside the 100 ms budget. Pruning happens on the next full run.
 
 ### 4. Collision lock
 
@@ -151,6 +163,47 @@ Add these to `.githooks/infra-paths`:
 - **A coverage ratchet.** Possible, but it adds pytest-cov and run time, and CLAUDE.md deliberately sets no coverage threshold. Revisit if wanted.
 - **Blocking on firing rate.** A high firing rate means lots of backend work, not a violation. Manifest growth is already gated by owner approval.
 
-## Results
+## Results (2026-12-07)
 
-_(fill in after implementation)_
+**Built:**
+- **Modules,** each with `node --test` suites written first (54 tests):
+  - `.githooks/lib/timing.mjs`: outlier, concentration and ceiling rules
+  - `history.mjs`: append, prune by count, the sustained-regression rule
+  - `infra-config.mjs`: compose pins, script/compose agreement, env templates, Neon hosts; `--index` and `--tree`
+  - `infra-report.mjs`: ties a run together
+  - `infra-stats.mjs`
+- **Hooks and scripts:**
+  - `.githooks/pre-commit.d/20-config`, which runs on every commit;
+  - the lock, config phase, timing plugin and report in `scripts/infra-test.sh`;
+  - history lines for skipped commits in `50-infra-tests`;
+  - `scripts/infra-stats.sh`.
+- `lint/run.mjs` treats `pytest-warnings` as a known external check.
+
+**Measured on the real suite** (119 tests, warm container):
+- median of all tests 0.085 ms; median DB test about 6 ms; slowest test 18.5 ms;
+- outlier bar 121 ms (the 100 ms floor or 20× the median), about 6× headroom;
+- the top 5% of tests take about a third of the test time;
+- fixture setup and teardown 0.18 s; setup overhead (start + migrations + fixtures) 2.4 s.
+
+The first-guess thresholds stand.
+
+**Timings:**
+- warm run 4.0 s including the config phase (budget 7 s);
+- a skipped commit 22 ms, including its history line (budget 100 ms);
+- `20-config` on staged templates 46 ms;
+- a config failure stops the run before Docker is touched (0.3 s total).
+
+**Acceptance checks run against the real repo:**
+- **Outlier:** a temporary 0.5 s test fails as 88× the median; the concentration rule also fires.
+- **Ceiling:** a 1.2 s test also trips the 1 s ceiling.
+- **Config:** `postgres:16-alpine` for db-test fails in the config phase; so does a Settings field with no template key.
+- **Staged mode:** with only the backend template staged, the old frontend template is still caught.
+- **Lock:** of two runs started together, the second waited 3.3 s, naming the first. A lock held past the wait (set short through `L7_INFRA_LOCK_WAIT`) fails, naming the holder.
+- **Env templates:** the two known drifts were found and fixed.
+- **Warning ratchet and sustained checks:** covered by unit tests. The sustained checks need 5 same-kind runs before they apply.
+
+**Found while building:**
+- **Restore tracked files with `git checkout`, not a reverse `sed`.** Restoring `docker-compose.yml` that way after the PG 16 test also rewrote the dev `db` image to 18. It was caught by `git diff` and restored from git; the dev container wasn't running.
+- **`git stash push -u` with paths errors on untracked pathspecs.** The stash is still saved, but the error is confusing.
+
+**Owner step:** seed the warning count once with `L7_BASELINE_GROW=1 scripts/infra-test.sh`.
