@@ -13,7 +13,7 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import "./styles/fonts.css";
-import { C, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
+import { colors, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
 
 export const links: Route.LinksFunction = () => [
   {
@@ -51,7 +51,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
-        <meta name="theme-color" content="#000080" />
+        <meta name="theme-color" content={colors.bg} />
         <Meta />
         <Links />
       </head>
@@ -61,13 +61,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="desktop-bg" aria-hidden="true" />
 
           {/* Win95 application window */}
-          <div className="app-panel" style={{ backgroundColor: C.bg }}>
+          <div className="app-panel" style={{ backgroundColor: colors.bg }}>
             {/* Title bar — desktop only */}
             <div
               className="desktop-chrome"
               style={{
-                backgroundColor: C.titleBar,
-                backgroundImage: `linear-gradient(90deg, ${C.titleBar} 0%, ${C.titleBarBright} 50%, ${C.titleBar} 100%)`,
+                backgroundColor: colors.titleBar,
+                backgroundImage: `linear-gradient(90deg, ${colors.titleBar} 0%, ${colors.titleBarBright} 50%, ${colors.titleBar} 100%)`,
                 padding: "4px 6px",
                 justifyContent: "space-between",
                 userSelect: "none",
@@ -97,7 +97,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     key={i}
                     style={{
                       ...raisedBorder(),
-                      backgroundColor: C.surface,
+                      backgroundColor: colors.surface,
                       width: 20,
                       height: 18,
                       display: "flex",
@@ -106,7 +106,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       cursor: "pointer",
                       fontFamily: font,
                       fontSize: 13,
-                      color: C.text,
+                      color: colors.text,
                     }}
                   >
                     {btn}
@@ -129,8 +129,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div
               className="desktop-chrome"
               style={{
-                backgroundColor: C.surface,
-                borderTop: `2px solid ${C.borderDark}`,
+                backgroundColor: colors.surface,
+                borderTop: `2px solid ${colors.borderDark}`,
                 padding: "3px 10px",
                 gap: 12,
               }}
@@ -140,7 +140,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   flex: 1,
                   ...sunkenBorder,
                   padding: "1px 6px",
-                  color: C.textMuted,
+                  color: colors.textMuted,
                   fontFamily: font,
                   fontSize: 14,
                 }}
@@ -151,7 +151,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 style={{
                   ...sunkenBorder,
                   padding: "1px 6px",
-                  color: C.textMuted,
+                  color: colors.textMuted,
                   fontFamily: font,
                   fontSize: 14,
                   minWidth: 120,
@@ -223,8 +223,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         alignItems: "center",
         justifyContent: "center",
         fontFamily: font,
-        backgroundColor: C.bg,
-        color: C.text,
+        backgroundColor: colors.bg,
+        color: colors.text,
         padding: 20,
         boxSizing: "border-box",
       }}
@@ -232,14 +232,14 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <div style={{ fontSize: 48, marginBottom: 16, color: "#cc4444" }}>
         {message}
       </div>
-      <div style={{ fontSize: 20, color: C.textMuted, textAlign: "center" }}>
+      <div style={{ fontSize: 20, color: colors.textMuted, textAlign: "center" }}>
         {details}
       </div>
       <a
         href="/"
         style={{
           marginTop: 32,
-          color: C.cyan,
+          color: colors.cyan,
           fontSize: 20,
           textDecoration: "underline",
           fontFamily: font,

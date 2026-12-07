@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, redirect, useSubmit } from "react-router";
 import type { Route } from "./+types/settings";
-import { C, font, raisedBorder, sunkenBorder } from "~/utils/win95";
+import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { W95Btn } from "~/components/W95Btn";
 import { ApiClient } from "~/lib/api.server";
 import type { User, Budget } from "~/types/api";
@@ -71,7 +71,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
       style={{
         width: "100%",
         height: "100%",
-        backgroundColor: C.bg,
+        backgroundColor: colors.bg,
         display: "flex",
         flexDirection: "column",
         fontFamily: font,
@@ -82,7 +82,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
       {/* Title bar */}
       <div
         style={{
-          backgroundColor: C.titleBar,
+          backgroundColor: colors.titleBar,
           padding: "6px 12px",
           display: "flex",
           alignItems: "center",
@@ -94,8 +94,8 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           onClick={() => navigate("/")}
           style={{
             ...raisedBorder(),
-            backgroundColor: C.surface,
-            color: C.text,
+            backgroundColor: colors.surface,
+            color: colors.text,
             fontFamily: font,
             fontSize: 18,
             padding: "3px 12px",
@@ -131,7 +131,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           <label
             style={{
               display: "block",
-              color: C.textMuted,
+              color: colors.textMuted,
               fontSize: 16,
               letterSpacing: "0.1em",
               marginBottom: 6,
@@ -142,7 +142,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           <div style={{ display: "flex", alignItems: "center" }}>
             <span
               style={{
-                color: C.textMuted,
+                color: colors.textMuted,
                 fontSize: 24,
                 marginRight: 4,
                 lineHeight: 1,
@@ -160,7 +160,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
               style={{
                 ...sunkenBorder,
                 backgroundColor: "#080808",
-                color: C.text,
+                color: colors.text,
                 fontFamily: font,
                 fontSize: 26,
                 padding: "8px 12px",
@@ -172,7 +172,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           </div>
           <div
             style={{
-              color: C.textDim,
+              color: colors.textDim,
               fontSize: 15,
               marginTop: 6,
               letterSpacing: "0.02em",
@@ -187,7 +187,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           <label
             style={{
               display: "block",
-              color: C.textMuted,
+              color: colors.textMuted,
               fontSize: 16,
               letterSpacing: "0.1em",
               marginBottom: 6,
@@ -200,8 +200,8 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
             onClick={() => setDropdownOpen((d) => !d)}
             style={{
               ...raisedBorder(),
-              backgroundColor: C.surface,
-              color: C.text,
+              backgroundColor: colors.surface,
+              color: colors.text,
               fontFamily: font,
               fontSize: 22,
               padding: "8px 12px",
@@ -213,7 +213,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
             }}
           >
             <span>{DAYS[weekStart].toUpperCase()}</span>
-            <span style={{ color: C.textMuted, fontSize: 18 }}>▼</span>
+            <span style={{ color: colors.textMuted, fontSize: 18 }}>▼</span>
           </div>
 
           {dropdownOpen && (
@@ -223,13 +223,13 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
                 top: "100%",
                 left: 0,
                 right: 0,
-                backgroundColor: C.surface,
+                backgroundColor: colors.surface,
                 borderStyle: "solid",
                 borderWidth: 2,
-                borderTopColor: C.borderLight,
-                borderLeftColor: C.borderLight,
-                borderBottomColor: C.borderDark,
-                borderRightColor: C.borderDark,
+                borderTopColor: colors.borderLight,
+                borderLeftColor: colors.borderLight,
+                borderBottomColor: colors.borderDark,
+                borderRightColor: colors.borderDark,
                 zIndex: 200,
               }}
             >
@@ -241,13 +241,13 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
                     setDropdownOpen(false);
                   }}
                   style={{
-                    color: idx === weekStart ? "#aaccff" : C.text,
+                    color: idx === weekStart ? "#aaccff" : colors.text,
                     fontSize: 20,
                     padding: "8px 12px",
                     cursor: "pointer",
                     backgroundColor:
                       idx === weekStart ? "#1a1a2e" : "transparent",
-                    borderBottom: `1px solid ${C.borderDark}`,
+                    borderBottom: `1px solid ${colors.borderDark}`,
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLDivElement).style.backgroundColor =
@@ -271,7 +271,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
         </W95Btn>
 
         {/* Divider */}
-        <div style={{ borderTop: `1px solid ${C.borderDark}` }} />
+        <div style={{ borderTop: `1px solid ${colors.borderDark}` }} />
 
         {/* LOG OUT */}
         <button
@@ -299,7 +299,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
         {/* App version */}
         <div
           style={{
-            color: C.textDim,
+            color: colors.textDim,
             fontSize: 15,
             textAlign: "center",
             letterSpacing: "0.06em",

@@ -1,4 +1,4 @@
-import { C, font } from "~/utils/win95";
+import { colors, font } from "~/utils/win95";
 
 export function meta() {
   return [{ title: "L₇ — 404 Not Found" }];
@@ -15,7 +15,7 @@ export default function NotFound() {
         alignItems: "center",
         justifyContent: "center",
         fontFamily: font,
-        backgroundColor: C.bg,
+        backgroundColor: colors.bg,
         padding: 20,
         boxSizing: "border-box",
       }}
@@ -23,14 +23,14 @@ export default function NotFound() {
       <div style={{ fontSize: 48, marginBottom: 16, color: "#cc4444" }}>
         404 NOT FOUND
       </div>
-      <div style={{ fontSize: 20, color: C.textMuted, textAlign: "center" }}>
+      <div style={{ fontSize: 20, color: colors.textMuted, textAlign: "center" }}>
         The requested page could not be found.
       </div>
       <a
         href="/"
         style={{
           marginTop: 32,
-          color: C.cyan,
+          color: colors.cyan,
           fontSize: 20,
           textDecoration: "underline",
           fontFamily: font,

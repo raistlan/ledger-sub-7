@@ -1,4 +1,4 @@
-import { C, font, raisedBorder } from "~/utils/win95";
+import { colors, font, raisedBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import type { Entry } from "~/types/api";
 import { W95Btn } from "~/components/W95Btn";
@@ -31,12 +31,12 @@ export function EntryRow({
         padding: "0 12px",
         height: 58,
         boxSizing: "border-box",
-        backgroundColor: selected ? C.surfaceAlt : "transparent",
+        backgroundColor: selected ? colors.surfaceAlt : "transparent",
         borderTop: selected
-          ? `1px solid ${C.borderMid}`
+          ? `1px solid ${colors.borderMid}`
           : "1px solid transparent",
         borderBottom: selected
-          ? `1px solid ${C.borderMid}`
+          ? `1px solid ${colors.borderMid}`
           : "1px solid transparent",
         cursor: selectable ? "pointer" : "default",
         gap: 8,
@@ -46,7 +46,7 @@ export function EntryRow({
       {/* Amount */}
       <div
         style={{
-          color: isCredit ? C.cyan : C.text,
+          color: isCredit ? colors.cyan : colors.text,
           fontSize: 26,
           lineHeight: 1,
           minWidth: 110,
@@ -57,7 +57,7 @@ export function EntryRow({
           <span
             style={{
               ...raisedBorder(),
-              color: C.cyan,
+              color: colors.cyan,
               fontSize: 13,
               padding: "1px 4px",
               marginRight: 8,
@@ -73,13 +73,13 @@ export function EntryRow({
       {/* Memo */}
       <div style={{ flex: 1, minWidth: 0 }}>
         {entry.memo && (
-          <span style={{ color: C.textMuted, fontSize: 18 }}>{entry.memo}</span>
+          <span style={{ color: colors.textMuted, fontSize: 18 }}>{entry.memo}</span>
         )}
       </div>
 
       {/* Date (hidden when selected) */}
       {!selected && (
-        <div style={{ color: C.textDim, fontSize: 16, flexShrink: 0 }}>
+        <div style={{ color: colors.textDim, fontSize: 16, flexShrink: 0 }}>
           {entry.dateLabel}
         </div>
       )}
@@ -118,14 +118,14 @@ export function ReportEntryRow({
         display: "flex",
         alignItems: "center",
         padding: "6px 10px",
-        borderBottom: `1px solid ${C.borderDark}`,
+        borderBottom: `1px solid ${colors.borderDark}`,
         gap: 8,
         fontFamily: font,
       }}
     >
       <div
         style={{
-          color: isCredit ? C.cyan : C.text,
+          color: isCredit ? colors.cyan : colors.text,
           fontSize: 24,
           minWidth: 105,
           flexShrink: 0,
@@ -135,16 +135,16 @@ export function ReportEntryRow({
           <span
             style={{
               ...raisedBorder(),
-              color: C.cyan,
+              color: colors.cyan,
               fontSize: 13,
               padding: "1px 4px",
               marginRight: 8,
               borderWidth: 1,
               borderStyle: "solid",
-              borderTopColor: C.borderLight,
-              borderLeftColor: C.borderLight,
-              borderBottomColor: C.borderDark,
-              borderRightColor: C.borderDark,
+              borderTopColor: colors.borderLight,
+              borderLeftColor: colors.borderLight,
+              borderBottomColor: colors.borderDark,
+              borderRightColor: colors.borderDark,
             }}
           >
             CR
@@ -153,9 +153,9 @@ export function ReportEntryRow({
         {isCredit ? "+" : "−"}${fmt(entry.amount)}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ color: C.textMuted, fontSize: 17 }}>{entry.memo}</span>
+        <span style={{ color: colors.textMuted, fontSize: 17 }}>{entry.memo}</span>
       </div>
-      <div style={{ color: C.textDim, fontSize: 15, flexShrink: 0 }}>
+      <div style={{ color: colors.textDim, fontSize: 15, flexShrink: 0 }}>
         {entry.date}
       </div>
     </div>
