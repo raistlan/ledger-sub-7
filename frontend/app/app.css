@@ -23,9 +23,11 @@ body {
 
 .app-outer {
   width: 100%;
-  /* dvh, not vh: on mobile 100vh is the *largest* viewport, taller than what
-     is visible, which made the whole page scrollable. */
-  min-height: 100dvh;
+  /* Percent heights down from html/body, never vh/dvh: in the installed
+     Android PWA both report a height taller than the visible page (they count
+     the area behind the gesture bar), which cut off the keypad's bottom row.
+     100% resolves to the page's real visible area. */
+  height: 100%;
   background-color: #008080;
   background-image: repeating-linear-gradient(
     0deg,
@@ -54,7 +56,7 @@ body {
 
 .app-panel {
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   position: relative;
   display: flex;
@@ -89,7 +91,7 @@ body {
 
   .app-panel {
     max-width: 480px;
-    height: min(1080px, calc(100dvh - 80px));
+    height: min(1080px, 100%);
     box-shadow:
       0 0 60px rgba(0, 0, 120, 0.15),
       0 0 0 2px #3a3a3a;
