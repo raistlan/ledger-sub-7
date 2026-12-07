@@ -13,6 +13,10 @@
     "frontend/app/routes/reports.tsx": 2,
     "frontend/app/routes/settings.tsx": 8
   },
+  "no-server-today": {
+    "frontend/app/lib/api.server.ts": 1,
+    "frontend/app/root.tsx": 1
+  },
   "pytest-warnings": {
     "backend": 23
   }

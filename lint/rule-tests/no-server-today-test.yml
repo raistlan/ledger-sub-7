@@ -1,0 +1,19 @@
+id: no-server-today
+valid:
+  # root.tsx: browser-only, inside useEffect.
+  - |
+    useEffect(() => {
+      function setLocalDateCookie() {
+        const d = new Date();
+      }
+    }, []);
+  - 'const weekStart = new Date(now);'                       # root.tsx: with a value
+  - 'const d = new Date("2026-03-01T00:00:00");'
+invalid:
+  # Copied from real violations (2026-12-07).
+  - |
+    function getWeekLabel() {
+      const now = new Date();
+    }
+  - 'function today() { return new Date(); }'                # lib/api.server.ts fallback
+  - 'export async function loader() { const d = new Date(); }'
