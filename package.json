@@ -1,0 +1,13 @@
+{
+  "name": "ledger-sub-7-lint",
+  "private": true,
+  "type": "module",
+  "description": "Repo-level lint tooling. The app packages live in frontend/ and backend/.",
+  "scripts": {
+    "lint": "node lint/run.mjs --all",
+    "lint:test": "ast-grep test --skip-snapshot-tests && node --test 'lint/tests/*.test.mjs'"
+  },
+  "devDependencies": {
+    "@ast-grep/cli": "0.51.3"
+  }
+}

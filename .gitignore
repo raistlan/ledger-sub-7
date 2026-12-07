@@ -21,3 +21,13 @@ docker-compose.override.yml
 
 # AI Tools
 .claude/*.local.json
+
+# Root lint tooling
+/node_modules/
+lint/.timings.log
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# Python bytecode (e.g. the pytest plugin in .githooks/lib)
+__pycache__/
