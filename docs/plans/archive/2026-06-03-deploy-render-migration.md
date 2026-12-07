@@ -1,5 +1,7 @@
 # Plan: Migrate hosting from Railway to Render (DB stays on Neon)
 
+> **Archived 2026-12-06.** Carried out: the app ran on Render (via `render.yaml`, since deleted) until the move to Cloud Run. Superseded by `docs/plans/2026-07-26-deploy-cloudrun-migration.md`.
+
 **Date:** 2026-06-03
 **Type:** deploy
 **Status:** proposed
@@ -67,7 +69,7 @@ Key decisions:
 
 ## Files affected
 
-- `docs/plans/2026-06-03-deploy-render-migration.md` (this file).
+- `docs/plans/archive/2026-06-03-deploy-render-migration.md` (this file).
 - `render.yaml` blueprint at repo root defining both free web services
   (declarative deploy). **Created.**
 - No application code changes expected. `CLAUDE.md` PG version already corrected

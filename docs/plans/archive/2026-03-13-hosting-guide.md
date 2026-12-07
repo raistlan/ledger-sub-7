@@ -1,5 +1,7 @@
 # Hosting Guide: Ledger Sub 7 on Railway
 
+> **Archived 2026-12-06.** Railway was the first host. Superseded by the Render migration (`2026-06-03-deploy-render-migration.md`), then Cloud Run.
+
 ## Context
 
 The project was designed from the start for Railway deployment (ADR-008): two separate services — one Node.js (frontend SSR), one Python (FastAPI backend) — plus Railway's managed PostgreSQL. Both services have Dockerfiles already written and ready to use.

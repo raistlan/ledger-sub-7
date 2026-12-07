@@ -1,5 +1,7 @@
 # Plan: Migrate hosting from Render to Azure free tier (DB stays on Neon)
 
+> **Archived 2026-12-06.** Not carried out. Cloud Run was chosen instead (`docs/plans/2026-07-26-deploy-cloudrun-migration.md`).
+
 **Date:** 2026-07-26
 **Type:** deploy
 **Status:** proposed
@@ -98,7 +100,7 @@ the database on Neon; keep the custom domain on HTTPS by fronting Azure with
 
 ## Files affected
 
-- `docs/plans/2026-07-26-deploy-azure-migration.md` (this file).
+- `docs/plans/archive/2026-07-26-deploy-azure-migration.md` (this file).
 - New Azure deploy config at repo root — e.g. `azure-webapps.bicep` /
   `main.bicep` or GitHub Actions workflows under `.github/workflows/`
   (`azure-frontend.yml`, `azure-backend.yml`) for declarative deploy. **To be

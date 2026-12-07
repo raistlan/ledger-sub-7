@@ -97,7 +97,7 @@ Plan files must include:
 - **Files affected** — list every file that will change
 - **Acceptance criteria** — how to know the work is done
 
-Do not start writing code until the plan is agreed upon. Update the plan as understanding changes — it is a living document, not just a pre-work artifact.
+Do not start writing code until the plan is agreed upon. Update the plan as understanding changes — it is a living document, not just a pre-work artifact. When a later change replaces a plan, move it to `docs/plans/archive/` with a note at the top saying what became of it (see the README there).
 
 ### 2. Testing Strategy
 
