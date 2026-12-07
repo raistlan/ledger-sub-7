@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Lint the staged content and apply the baseline ratchet (lint/run.mjs --staged).
+# Fixed violations lower lint/baseline.json automatically; the hook stages it.
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+command -v node >/dev/null || {
+  printf '[lint]  node not found\n  Fix: install Node 24, then commit again\n' >&2
+  exit 1
+}
+exec node "$ROOT/lint/run.mjs" --staged

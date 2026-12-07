@@ -160,7 +160,7 @@ Then one commit per rule, each with its fixtures and baseline:
 - **Found while building:**
   - The guard was live in the session the moment `.claude/settings.json` was written. It blocked `git config core.hooksPath` even in a scratch clone (correct: it can't tell the difference), so the end-to-end test ran the dispatcher directly.
   - Its first version also denied harmless reads such as `grep hooksPath`. It now denies only setting or unsetting the value.
-- **Open false positives:** the Bash guard matches text and doesn't parse shell.
-  - Any command whose text names the baseline is denied, even a read, or a script that edits a doc that mentions it. Agents can still read the baseline with the Read tool.
-  - A commit message containing ` -n ` (for example `git commit -m "fix -n flag"`) is denied as `commit -n`.
+- **Commit messages are ignored by the guard** (fixed 2026-12-07). The guard denied a commit because its message named the baseline file. It now drops `git commit` messages before matching: `-m`/`--message` values and heredoc bodies fed to the commit. A heredoc that feeds a script is still checked, as is anything after the message.
+- **Open false positive:** the Bash guard matches text and doesn't parse shell. Any other command whose text names the baseline is denied, even a read, or a script that edits a doc that mentions it. Agents can still read the baseline with the Read tool.
+- **Not covered:** staging the baseline through its directory (`git add lint`) doesn't name the file. Staging isn't editing, though; edits through either tool are still blocked.
 - **Known limitation:** the baseline stores counts per file, so a failure lists every violation of that rule in the file, not only the new one. The message says "allows N, found M". Showing only the new lines would mean comparing against HEAD line by line; that's a possible follow-up.
