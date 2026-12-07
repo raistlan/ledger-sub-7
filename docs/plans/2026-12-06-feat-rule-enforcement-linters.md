@@ -97,17 +97,29 @@ To turn on the git hook, each clone runs `git config core.hooksPath .githooks` o
 
 Then one commit per rule, each with its fixtures and baseline:
 
-| Check | Kind | Violations today | `CLAUDE.md` after |
-|---|---|---|---|
-| no inline `fontFamily` strings | ast-grep | 0 | remove |
-| no `new Date()` in `*.server.ts` / loaders | ast-grep | ~1 | remove |
-| `app/modules/` imports no fastapi/sqlalchemy | ast-grep | 0 | keep (design) |
-| no `% 7` week math outside `utils/week.py` | ast-grep | 0 | remove |
-| route files ≤ 300 lines | script | 3 | keep (design) |
-| every hook/util has a neighboring test | script | 1 (`utils/api.ts`) | remove |
-| every endpoint returns the `{data}` envelope | pytest over `app.routes` | to investigate | keep (design) |
-| oxlint defaults + react-hooks | oxlint | to measure | n/a |
-| ruff defaults | ruff | to measure | n/a |
+| Check | Kind | Violations today | `CLAUDE.md` after | Status (2026-12-07) |
+|---|---|---|---|---|
+| no inline `fontFamily` strings | ast-grep | 0 | remove | committed `6b92187` |
+| no `new Date()` that can run on the server | ast-grep | 2 | remove | built; waits on the owner's seed |
+| `app/modules/` imports no fastapi/sqlalchemy | ast-grep | 0 | keep (design) | committed `a7fe931` |
+| no `% 7` week math outside `utils/week.py` | ast-grep | 0 | remove | committed `4ad191a` |
+| route files ≤ 300 lines | script | 3 | keep (design) | not built |
+| every hook/util has a neighboring test | script | 1 (`utils/api.ts`) | remove | not built |
+| every endpoint returns the `{data}` envelope | ast-grep (was: pytest over `app.routes`) | 0 | keep (design) | committed `24bfe69` |
+| oxlint correctness + react-hooks | oxlint | 6 | n/a | config written, not wired in |
+| ruff `E4,E7,E9,F` | ruff | 5 | n/a | config written, not wired in |
+
+**Notes from building the rules:**
+- **`no-server-today`** flags `new Date()` with no arguments anywhere in `frontend/app`, except inside `useEffect`/`useLayoutEffect` and in `useLocalToday.ts`. The plan's narrower scope (`*.server.ts` and loaders) would miss render code, which also runs during SSR. That's where both hits are:
+  - `root.tsx:31`: `getWeekLabel()` runs in render, so the SSR label uses the server's clock;
+  - `lib/api.server.ts:19`: the UTC fallback.
+- **`api-envelope` is static** instead of a pytest over `app.routes`. It sees every `return` in a `@router.*` function, early returns included, without calling the endpoints. Helpers like `entry_to_dict` aren't routes, so they aren't checked.
+- **oxlint (6):** 5 × `no-unused-vars`, plus `react(purity)` in `hooks/useLocalToday.ts`. That hook calls `new Date()` inside `useMemo` during render, so on SSR it also returns the server's date. That contradicts what `CLAUDE.md` says the hook is for, and it needs an owner decision before the rule's exemption for the file can stand.
+- **ruff (5):**
+  - 3 × E402 in `alembic/env.py`: imports after the `sys.path` setup, which is intentional;
+  - E741 (`l`) in `app/main.py`;
+  - an unused import in `tests/test_entries.py`.
+- **Wiring in oxlint, ruff and the two scripts** means editing `lint/run.mjs`, which is protected. Each needs its counts per file, keyed by the tool's rule name, so the existing ratchet covers them.
 
 **Pending (not built):** a `dialogPhase` vs boolean-state check. First settle in `CLAUDE.md` whether dropdowns count as dialogs.
 
