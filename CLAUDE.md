@@ -150,13 +150,22 @@ Order:
 
 Each commit should do one thing. A migration, a router change, a component extraction — not all at once. This makes review and bisect tractable.
 
+### 6. Where a Rule Lives
+
+Ask of every rule: would learning it after writing the code mean rewriting the code?
+
+- **Yes → it stays in this file.** Rules that shape a design up front: module boundaries, the API envelope, the dialog state machine. Keep each to the sentence that shapes the design.
+- **No → it lives in a linter or check, not here.** Rules whose violations are fixed in place: a literal, a call, an import. The check's failure message explains the rule and the fix.
+
+When a check starts enforcing a rule, trim the rule here to its design-shaping sentence, or remove it if it has none. Don't record when or why a check was added: the git history of the check's file is that record.
+
 ---
 
 ## Architecture Notes
 
 ### Frontend Patterns
 
-**Win95 Styling:** Use `utils/win95.ts` constants (`colors`, `font`, border helpers) for all UI. Do not hardcode hex colors or font names inline — go through the utility.
+**Win95 Styling:** Use `utils/win95.ts` constants (`colors`, `font`, border helpers) for all UI. Do not hardcode font names inline — go through the utility.
 
 **Dialog State Machine:** Modal state is managed as a single `dialogPhase` string union, not separate open/close booleans. When adding a new dialog, extend the union — don't introduce a new independent boolean.
 
