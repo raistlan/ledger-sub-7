@@ -8,10 +8,10 @@ This file provides guidance to Claude Code when working in this repository. Thes
 
 **Ledger Sub 7 (L₇)** is a retro Win95-styled weekly budget tracker. Log expenses/credits, watch a pip bar fill up, review historical spend reports. Dark-mode, monospace aesthetic throughout.
 
-- **Frontend:** React Router v7 (SSR) + Vite + TypeScript + TailwindCSS v4
+- **Frontend:** React Router v8 (SSR) + Vite 7 + TypeScript + TailwindCSS v4, on Node 24
 - **Backend:** FastAPI + SQLAlchemy (asyncio) + Alembic + PostgreSQL 18 (prod on Neon; local dev runs PostgreSQL 16 via docker-compose)
 - **Auth:** Google OAuth 2.0 + JWT httpOnly cookies
-- **Deployment:** Railway (two separate services — frontend Node.js, backend Python)
+- **Deployment:** Google Cloud Run, two services (`l7-frontend`, `l7-backend`) in `us-central1`, each built from its own `Dockerfile`. Scale to zero. Frontend served at `https://ledgersub7.raistlanschade.com`
 - **Mobile:** PWA (Progressive Web App)
 
 ---
@@ -28,10 +28,14 @@ npm run typecheck    # Run React Router typegen + tsc
 npm test             # Run Jest tests
 ```
 
-Requires `frontend/.env`:
+Requires `frontend/.env` (template: `frontend/.env.example`):
 ```
 BACKEND_URL=http://localhost:8000
+GOOGLE_CLIENT_ID=
+GOOGLE_REDIRECT_URI=
 ```
+
+Use the same npm as the container (`node:24-alpine` ships npm 11.21.3). A lockfile written by a different npm version can make `npm ci` fail in the Cloud Run build.
 
 ### Backend (run from `backend/`)
 
@@ -63,6 +67,17 @@ docker exec $(docker compose ps -q db) createdb -U postgres l7_test
 # Run tests
 TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/l7_test pytest
 ```
+
+### Deploy
+
+There is no CI. Merging to `main` does not deploy anything. Deploy by hand from the service's directory, after pulling `main`:
+
+```bash
+cd frontend && gcloud run deploy l7-frontend --source . --region us-central1
+cd backend  && gcloud run deploy l7-backend  --source . --region us-central1
+```
+
+Each service keeps its existing env vars and secrets across deploys. Only deploy the service that changed. Migrations are not run on deploy: run `alembic upgrade head` against Neon yourself before deploying a backend that needs them.
 
 ---
 
@@ -161,7 +176,7 @@ Each commit should do one thing. A migration, a router change, a component extra
 
 **Entry Ordering:** `ORDER BY date ASC, created_at ASC` — date first, then insertion order within the same day.
 
-**Modules vs Routers:** HTTP request/response handling belongs in `routers/`. Business logic (validation, aggregation, domain rules) belongs in `modules/`. When a router starts accumulating domain logic, move it.
+**Modules vs Routers:** HTTP request/response handling belongs in `routers/`. Business logic (validation, aggregation, domain rules) belongs in `modules/`. When a router starts accumulating domain logic, move it. (`backend/app/modules/` doesn't exist yet. Create it the first time logic moves out of a router.)
 
 **API Shape:** All endpoints return `{ "data": ... }` for success and `{ "error": { "code": ..., "message": ..., "details": [...] } }` for errors. Follow this envelope — do not return bare objects.
 

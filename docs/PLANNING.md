@@ -20,12 +20,12 @@ A personal budget tracking app with weekly budget cycles. Accessible via web bro
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | React Router v7 (SSR enabled) |
+| Frontend | React Router v8 (SSR enabled), Node 24 |
 | Styling | TailwindCSS v4 |
 | Backend | Python FastAPI |
-| Database | PostgreSQL |
-| Auth | OAuth (provider TBD - likely Google) |
-| Deployment | Railway |
+| Database | PostgreSQL (Neon) |
+| Auth | Google OAuth 2.0 + JWT httpOnly cookies |
+| Deployment | Google Cloud Run |
 | Mobile | PWA (Progressive Web App) |
 
 ## Architecture Decisions
@@ -201,18 +201,19 @@ def get_week_end(d: date, start_day: int = 0) -> date:
 
 ### ADR-008: Two-Service Deployment
 
-**Decision:** Separate Railway services for frontend and backend.
+**Decision:** Separate services for frontend and backend, now on Google Cloud Run (`l7-frontend`, `l7-backend`). Originally Railway, then Render, then Cloud Run (see `docs/plans/2026-07-26-deploy-cloudrun-migration.md`). The two-service split hasn't changed.
 
 **Architecture:**
 ```
 ┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
 │   Frontend      │────▶│    Backend      │────▶│   PostgreSQL    │
-│  (Node.js SSR)  │     │   (FastAPI)     │     │   (Railway)     │
+│  (Node.js SSR)  │     │   (FastAPI)     │     │     (Neon)      │
 │  React Router   │     │                 │     │                 │
+│  Cloud Run      │     │   Cloud Run     │     │                 │
 └─────────────────┘     └─────────────────┘     └─────────────────┘
 ```
 
-**Rationale:** Node.js + Python in one container requires process manager complexity. Two services is cleaner, Railway handles networking, cost is usage-based not per-service.
+**Rationale:** Node.js + Python in one container requires process manager complexity. Two services is cleaner. On Cloud Run both scale to zero and stay inside the always-free tier.
 
 ## Data Model
 
@@ -580,13 +581,15 @@ Calculator-style app. Minimal navigation, input always ready, fast entry.
 
 ## Deployment Strategy
 
-### Railway Setup
-- Two services: frontend (Node.js) + backend (Python FastAPI)
-- Managed PostgreSQL addon
-- Internal networking between services
-- Environment variables for configuration
+### Google Cloud Run
+- Two services in `us-central1`: `l7-frontend` (Node SSR) and `l7-backend` (FastAPI), each built from its own `Dockerfile`
+- Both scale to zero (`min-instances` 0). Cold starts are accepted: Cloud Run holds requests until the container is ready
+- Database is PostgreSQL on Neon, outside Cloud Run
+- Frontend served at `https://ledgersub7.raistlanschade.com` via Cloud Run domain mapping
+- Config through environment variables, with backend secrets in Secret Manager
+- No CI: deploy by hand with `gcloud run deploy <service> --source . --region us-central1` (see `CLAUDE.md`)
 
 ### Development Workflow
-- Local development with Docker Compose
-- Hot reload for both frontend and backend
-- Shared `.env` for local secrets (not committed)
+- Docker Compose runs only the local PostgreSQL (host port 5433)
+- Frontend (`npm run dev`) and backend (`uvicorn --reload`) run directly on the host, with hot reload
+- Separate `.env` files per service for local secrets (not committed)

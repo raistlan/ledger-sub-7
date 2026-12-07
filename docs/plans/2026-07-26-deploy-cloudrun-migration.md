@@ -2,7 +2,21 @@
 
 **Date:** 2026-07-26
 **Type:** deploy
-**Status:** proposed
+**Status:** implemented (live on Cloud Run; outcome below)
+
+## Outcome
+
+Both services run on Cloud Run in `us-central1`, and the custom domain serves the
+frontend over HTTPS. Confirmed 2026-12-06 with the `l7-frontend-00002-6pb` deploy.
+
+Follow-ups done since:
+- 2026-12-06: frontend image moved from `node:20-alpine` to `node:24-alpine`
+  (React Router 8.3.0 needs Node ≥ 22.22). The lockfile was regenerated with the
+  container's npm (11.21.3) so `npm ci` passes in the build.
+- 2026-12-06: `render.yaml` removed, and `CLAUDE.md` / `docs/PLANNING.md` updated
+  for Cloud Run.
+- No deploy script or `cloudbuild.yaml` was added. Deploys are still manual
+  `gcloud run deploy --source` runs (see `CLAUDE.md` → Deploy).
 
 ## Problem statement
 
