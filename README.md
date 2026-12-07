@@ -95,14 +95,10 @@ The app is now running at **http://localhost:5173**.
 ### Backend
 
 ```bash
-cd backend
-source .venv/bin/activate
-
-# Create the test database (requires Docker to be running)
-docker exec $(docker compose ps -q db) createdb -U postgres l7_test
-
-TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/l7_test pytest
+scripts/infra-test.sh    # from the repo root; requires Docker and backend/.venv
 ```
+
+Starts (or reuses) a throwaway PostgreSQL 18 container on host port 5434, checks that migrations upgrade, downgrade and upgrade again, then runs the full pytest suite. It never touches the dev database on 5433. Stop the container with `docker compose -p l7-test down`.
 
 ### Frontend
 
@@ -110,6 +106,17 @@ TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/l7_test 
 cd frontend
 npm test
 ```
+
+### Lint and git hooks
+
+```bash
+npm install                            # once, from the repo root
+git config core.hooksPath .githooks    # once per clone: enables the pre-commit hooks
+npm run lint                           # lint every tracked file
+npm run lint:test                      # test the lint rules and hooks
+```
+
+The pre-commit hook lints the staged files against `lint/baseline.json`, where existing violations are recorded and can only go down. When a commit touches server infrastructure, the hook also runs `scripts/infra-test.sh`.
 
 ## Deployment (Railway)
 
