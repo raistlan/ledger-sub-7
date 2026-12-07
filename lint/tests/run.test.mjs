@@ -119,6 +119,19 @@ test("--staged: a baseline entry for a rule that no longer exists fails", () => 
   git("checkout", "-q", "HEAD", "--", "lint/baseline.json");
 });
 
+test("--staged: checks fed by other tools (pytest-warnings) are not orphans", () => {
+  const { dir, git } = repo;
+  const before = read(dir, "lint/baseline.json");
+  const withWarnings = { ...JSON.parse(before), "pytest-warnings": { backend: 23 } };
+  write(dir, "lint/baseline.json", JSON.stringify(withWarnings, null, 2) + "\n");
+  git("add", "lint/baseline.json");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 0, r.out);
+  // Its entry is left alone: "backend" is never a file in scope.
+  assert.deepEqual(JSON.parse(read(dir, "lint/baseline.json"))["pytest-warnings"], { backend: 23 });
+  git("checkout", "-q", "HEAD", "--", "lint/baseline.json");
+});
+
 test("--files: reports on the working tree and never writes the baseline", () => {
   const { dir } = repo;
   const before = read(dir, "lint/baseline.json");

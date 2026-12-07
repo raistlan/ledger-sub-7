@@ -23,6 +23,10 @@ import * as suppressions from "./lib/suppressions.mjs";
 const T0 = performance.now();
 const BASELINE = "lint/baseline.json";
 const RULES_DIR = "lint/rules";
+// Checks whose counts other tools feed into the same baseline. Their keys are
+// not files, so this runner never compares them; it only must not call them orphans.
+//   pytest-warnings: scripts/infra-test.sh, via .githooks/lib/infra-report.mjs
+const EXTERNAL_CHECKS = ["pytest-warnings"];
 
 class RunnerError extends Error {}
 
@@ -210,7 +214,7 @@ function main(argv) {
   }
 
   try {
-    const knownChecks = [...ruleIds(root), suppressions.CHECK];
+    const knownChecks = [...ruleIds(root), suppressions.CHECK, ...EXTERNAL_CHECKS];
     const violations = [...runAstGrep(root, present), ...runSuppressions(root, present)];
     const counts = {};
     for (const v of violations) {
