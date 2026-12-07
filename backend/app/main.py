@@ -62,7 +62,7 @@ app.include_router(reports.router)
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request, exc):
     errors = [
-        {"field": ".".join(str(l) for l in e["loc"]), "reason": e["msg"]}
+        {"field": ".".join(str(part) for part in e["loc"]), "reason": e["msg"]}
         for e in exc.errors()
     ]
     return JSONResponse(

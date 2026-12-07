@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { colors, font, raisedBorder } from "~/utils/win95";
+import { colors, font } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { W95Btn } from "~/components/W95Btn";
 

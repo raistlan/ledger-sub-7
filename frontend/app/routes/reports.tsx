@@ -9,7 +9,7 @@ import { W95Btn } from "~/components/W95Btn";
 import { hasExplicitRange, buildSummaryPath } from "~/utils/reportParams";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
 import { useLocalToday } from "~/hooks/useLocalToday";
-import type { User, Budget, ReportSummary, WeekStartDay } from "~/types/api";
+import type { User, ReportSummary, WeekStartDay } from "~/types/api";
 
 export function meta() {
   return [{ title: "L₇ — Reports" }];

@@ -3,12 +3,13 @@ import os
 
 from dotenv import load_dotenv
 from sqlalchemy import pool
-
-load_dotenv()
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 from app.models import Base
+
+# After the imports: nothing above reads the environment at import time.
+load_dotenv()
 
 target_metadata = Base.metadata
 

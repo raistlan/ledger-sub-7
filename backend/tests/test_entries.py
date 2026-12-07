@@ -8,7 +8,6 @@ from datetime import date
 from httpx import AsyncClient
 import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
 from app.models import User, Budget, Entry
 from app.config import settings
