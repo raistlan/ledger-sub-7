@@ -1,0 +1,133 @@
+// End-to-end tests for lint/run.mjs in a throwaway git repo.
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const AST_GREP = path.join(REPO, "node_modules/.bin/ast-grep");
+
+function makeRepo() {
+  const dir = mkdtempSync(path.join(process.env.L7_TEST_TMP || tmpdir(), "l7-lint-"));
+  for (const p of ["sgconfig.yml", "lint/rules", "lint/lib", "lint/run.mjs"]) {
+    cpSync(path.join(REPO, p), path.join(dir, p), { recursive: true });
+  }
+  mkdirSync(path.join(dir, "frontend/app"), { recursive: true });
+  const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+  git("init", "-q");
+  git("config", "user.email", "test@example.com");
+  git("config", "user.name", "test");
+  git("config", "core.hooksPath", "/dev/null");
+  return { dir, git };
+}
+
+function run(dir, args, env = {}) {
+  const r = spawnSync("node", ["lint/run.mjs", ...args], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { ...process.env, L7_AST_GREP: AST_GREP, L7_BASELINE_GROW: "", ...env },
+  });
+  return { status: r.status, out: r.stdout + r.stderr };
+}
+
+const write = (dir, p, text) => writeFileSync(path.join(dir, p), text);
+const read = (dir, p) => readFileSync(path.join(dir, p), "utf8");
+const hex = (n) => Array.from({ length: n }, (_, i) => `export const c${i} = "#00000${i}";`).join("\n") + "\n";
+
+let repo;
+before(() => {
+  repo = makeRepo();
+  write(repo.dir, "frontend/app/a.tsx", hex(3));
+  write(repo.dir, "lint/baseline.json", JSON.stringify({ "no-hex-color": { "frontend/app/a.tsx": 3 } }, null, 2) + "\n");
+  repo.git("add", "-A");
+  repo.git("commit", "-qm", "init");
+});
+
+test("--staged: a new violation in a new file fails with the rule's fix and path", () => {
+  const { dir, git } = repo;
+  write(dir, "frontend/app/b.tsx", 'export const x = "#123456";\n');
+  git("add", "frontend/app/b.tsx");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /frontend\/app\/b\.tsx:1/);
+  assert.match(r.out, /\[no-hex-color\]/);
+  assert.match(r.out, /Fix: use a named constant/);
+  assert.match(r.out, /Rule: lint\/rules\/no-hex-color\.yml/);
+  assert.match(r.out, /stop and ask the user/);
+  git("reset", "-q", "frontend/app/b.tsx");
+  rmSync(path.join(dir, "frontend/app/b.tsx"));
+});
+
+test("--staged: counts come from the index, not the working tree", () => {
+  const { dir, git } = repo;
+  // Stage a fix (3 -> 2), then add 2 more violations to the working tree only.
+  write(dir, "frontend/app/a.tsx", hex(2));
+  git("add", "frontend/app/a.tsx");
+  write(dir, "frontend/app/a.tsx", hex(4));
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /baseline: frontend\/app\/a\.tsx no-hex-color 3 → 2/);
+  // The lowered baseline is written and staged.
+  assert.deepEqual(JSON.parse(read(dir, "lint/baseline.json")), { "no-hex-color": { "frontend/app/a.tsx": 2 } });
+  assert.match(git("diff", "--cached", "--name-only"), /lint\/baseline\.json/);
+  git("commit", "-qm", "fix one");
+});
+
+test("--staged: growth fails, and the owner's L7_BASELINE_GROW=1 allows it", () => {
+  const { dir, git } = repo;
+  write(dir, "frontend/app/a.tsx", hex(4)); // baseline is now 2
+  git("add", "frontend/app/a.tsx");
+  const blocked = run(dir, ["--staged"]);
+  assert.equal(blocked.status, 1, blocked.out);
+  assert.match(blocked.out, /allows 2 here; found 4/);
+  const grown = run(dir, ["--staged"], { L7_BASELINE_GROW: "1" });
+  assert.equal(grown.status, 0, grown.out);
+  assert.match(grown.out, /baseline GROWN: frontend\/app\/a\.tsx no-hex-color 2 → 4/);
+  git("commit", "-qm", "owner grows");
+});
+
+test("--staged: renaming a baselined file keeps its allowance", () => {
+  const { dir, git } = repo;
+  git("mv", "frontend/app/a.tsx", "frontend/app/renamed.tsx");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 0, r.out);
+  assert.deepEqual(JSON.parse(read(dir, "lint/baseline.json")), { "no-hex-color": { "frontend/app/renamed.tsx": 4 } });
+  git("commit", "-qm", "rename");
+});
+
+test("--staged: a suppression comment fails", () => {
+  const { dir, git } = repo;
+  write(dir, "frontend/app/s.tsx", "// eslint-disable-next-line\nexport const y = 1;\n");
+  git("add", "frontend/app/s.tsx");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /frontend\/app\/s\.tsx:1\s+\[no-suppression-comment\]/);
+  git("reset", "-q", "frontend/app/s.tsx");
+  rmSync(path.join(dir, "frontend/app/s.tsx"));
+});
+
+test("--staged: a baseline entry for a rule that no longer exists fails", () => {
+  const { dir, git } = repo;
+  write(dir, "lint/baseline.json", JSON.stringify({ gone: { "x.tsx": 1 } }) + "\n");
+  git("add", "lint/baseline.json");
+  const r = run(dir, ["--staged"]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /no check named "gone"/);
+  git("checkout", "-q", "HEAD", "--", "lint/baseline.json");
+});
+
+test("--files: reports on the working tree and never writes the baseline", () => {
+  const { dir } = repo;
+  const before = read(dir, "lint/baseline.json");
+  write(dir, "frontend/app/w.tsx", 'export const z = "#abcdef";\n');
+  const r = run(dir, ["--files", path.join(dir, "frontend/app/w.tsx")]);
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /frontend\/app\/w\.tsx:1/);
+  assert.equal(read(dir, "lint/baseline.json"), before);
+  rmSync(path.join(dir, "frontend/app/w.tsx"));
+  const clean = run(dir, ["--files", "frontend/app/renamed.tsx"]);
+  assert.equal(clean.status, 0, clean.out);
+});
