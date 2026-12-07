@@ -1,0 +1,17 @@
+# Server infrastructure: a staged path matching any glob below makes the
+# pre-commit hook (.githooks/pre-commit.d/50-infra-tests) run
+# scripts/infra-test.sh: migrations up/down/up on PG 18, then backend pytest.
+#
+# One glob per line (Node's path.matchesGlob; ** also matches dotfiles).
+# Lines starting with # and blank lines are ignored.
+# Adding a path is how the hook's coverage grows. This file is protected:
+# agents need the owner's approval to edit it.
+
+backend/**
+docker-compose.yml
+
+# The hook covers itself.
+.githooks/infra-paths
+.githooks/pre-commit.d/50-infra-tests
+.githooks/lib/infra-match.mjs
+scripts/infra-test.sh

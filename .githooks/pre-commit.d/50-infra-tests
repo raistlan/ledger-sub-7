@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Runs scripts/infra-test.sh (migrations + backend tests on PostgreSQL 18) when
+# a staged path matches .githooks/infra-paths. Otherwise exits 0 at once.
+#
+# Owner-only skip: L7_SKIP_INFRA_TESTS=1. Agents must not set it.
+set -uo pipefail
+
+T0="${EPOCHREALTIME//[.,]/}"
+HOOK=.githooks/pre-commit.d/50-infra-tests
+ROOT="$(git rev-parse --show-toplevel)"
+MANIFEST="$ROOT/.githooks/infra-paths"
+MATCHER="$ROOT/.githooks/lib/infra-match.mjs"
+
+elapsed() {
+  local us=$((${EPOCHREALTIME//[.,]/} - T0))
+  if ((us < 1000000)); then echo "$((us / 1000)) ms"; else printf '%d.%01d s' $((us / 1000000)) $((us % 1000000 / 100000)); fi
+}
+fail() {
+  printf '[infra-tests]  %s\n  Fix: %s\n  Hook: %s   (git log for history)\n' "$1" "$2" "$HOOK" >&2
+  exit 1
+}
+
+command -v node >/dev/null || fail "node not found (needed to match staged paths)" "install Node 24, then commit again"
+
+# Staged paths (both sides of renames, deletions included) that are infrastructure.
+if ! staged="$(git diff --cached --name-only --no-renames -z | node "$MATCHER" "$MANIFEST")"; then
+  fail "Could not match staged paths against .githooks/infra-paths" "fix the error above"
+fi
+if [[ -z $staged ]]; then
+  echo "[infra-tests]  no infrastructure paths staged, skipped ($(elapsed))" >&2
+  exit 0
+fi
+
+if [[ ${L7_SKIP_INFRA_TESTS:-} == 1 ]]; then
+  echo "[infra-tests]  SKIPPED: L7_SKIP_INFRA_TESTS=1. This is for the owner only." >&2
+  echo "  Agents: never set L7_SKIP_INFRA_TESTS. If the infra tests block you, stop and ask the user." >&2
+  exit 0
+fi
+
+# The tests run on the working tree, so it must match what is being committed.
+if ! unstaged="$(git diff --name-only --no-renames -z | node "$MATCHER" "$MANIFEST")"; then
+  fail "Could not match unstaged paths against .githooks/infra-paths" "fix the error above"
+fi
+if [[ -n $unstaged ]]; then
+  fail "Unstaged changes in infrastructure files; the tests would not run on what you commit:
+$(sed 's/^/    /' <<<"$unstaged")" \
+    "stage them (git add) or stash them (git stash push --keep-index), then commit again"
+fi
+
+echo "[infra-tests]  infrastructure paths staged ($(wc -l <<<"$staged" | tr -d ' ')), running scripts/infra-test.sh" >&2
+L7_INFRA_CALLER="$HOOK" "$ROOT/scripts/infra-test.sh"
+status=$?
+echo "[infra-tests]  hook total $(elapsed)" >&2
+exit "$status"

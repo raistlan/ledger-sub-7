@@ -61,12 +61,29 @@ docker compose up -d    # Start PostgreSQL on host port 5433
 ### Backend Tests
 
 ```bash
-# Create test DB once
-docker exec $(docker compose ps -q db) createdb -U postgres l7_test
-
-# Run tests
-TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/l7_test pytest
+scripts/infra-test.sh    # from the repo root
 ```
+
+The script starts the `db-test` container, or reuses it if it is already running. Then it runs `alembic upgrade head`, `downgrade base` and `upgrade head` on a throwaway `l7_migrate` database. Last, it runs the full backend pytest suite against `l7_test`. Run it before committing any change to server infrastructure.
+
+- `db-test` is PostgreSQL 18 (Neon's major version), on host port **5434**, with data on tmpfs. It is under the compose profile `test` and the fixed project `l7-test`, so plain `docker compose up` doesn't start it. Stop it with `docker compose -p l7-test down`.
+- The dev `db` service is still PostgreSQL 16 on port 5433. Prod and tests run 18.
+- The script pins every database URL to `localhost:5434` and refuses to run against any other host. `backend/.env` is never used for the database.
+- The pre-commit hook runs this script when a staged path matches `.githooks/infra-paths` (see Lint below to enable the hooks). Unstaged changes to a matched file block the commit. Stage or stash them.
+- Matcher tests: `node --test '.githooks/lib/*.test.mjs'`.
+
+### Lint (run from the repo root)
+
+```bash
+npm install                            # once: lint tooling (root package.json)
+git config core.hooksPath .githooks    # once per clone (worktrees share it): enables the pre-commit hooks
+npm run lint                           # every tracked file, against the baseline
+npm run lint:test                      # rule fixtures + lint/hook tests, including time budgets
+```
+
+- Each project rule is one ast-grep file in `lint/rules/`, with fixtures in `lint/rule-tests/`. Failing fixtures are copied from real violations.
+- To codify a new convention, add a rule and its fixtures. Adding is free; changing an existing rule, hook or setting needs the owner's approval.
+- The pre-commit hook lints the staged files. Claude Code hooks (`.claude/settings.json`) lint each file right after an edit and guard the lint setup.
 
 ### Deploy
 

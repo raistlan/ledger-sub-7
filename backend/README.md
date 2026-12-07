@@ -50,17 +50,28 @@ OpenAPI docs are available at **http://localhost:8000/docs**.
 
 ## Running Tests
 
-The test suite uses a separate database. Create it once:
+From the repo root:
 
 ```bash
-docker exec $(docker compose ps -q db) createdb -U postgres l7_test
+scripts/infra-test.sh
 ```
 
-Run tests:
+The script uses the `db-test` service in `docker-compose.yml`, not the dev `db`:
 
-```bash
-TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/l7_test pytest
-```
+- **PostgreSQL 18**, matching prod on Neon. The dev `db` is still PostgreSQL 16.
+- Host port **5434**, data on tmpfs, compose profile `test`, compose project `l7-test`. The script starts the container, or reuses it if it is already running. Stop it with `docker compose -p l7-test down`.
+
+Each run does three things:
+
+1. Recreates the `l7_migrate` and `l7_test` databases.
+2. Runs `alembic upgrade head`, `downgrade base` and `upgrade head` on `l7_migrate`. This checks that migrations apply on PG 18 and can be reversed.
+3. Runs `pytest -q -x` against `l7_test`.
+
+It prints the time for each phase.
+
+The script exports its own `DATABASE_URL`, `TEST_DATABASE_URL` and test values for the other settings. These take precedence over `.env`, so a Neon URL in `.env` is never used. It refuses to run if any database URL resolves to a host other than `localhost` or `127.0.0.1`. It also checks that `localhost:5434` really is the container. It uses `backend/.venv`, or the main checkout's venv when run from a git worktree. Set `L7_VENV` to override.
+
+The pre-commit hook (`.githooks/pre-commit.d/50-infra-tests`) runs the same script when a staged path matches `.githooks/infra-paths`. Enable it once per clone with `git config core.hooksPath .githooks`.
 
 ## Project Structure
 

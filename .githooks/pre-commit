@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# pre-commit dispatcher: runs every executable in .githooks/pre-commit.d/ in name
+# order (C locale) and stops at the first failure. Add a check by dropping an
+# executable there; the number prefix sets its place (10-lint runs before
+# 50-infra-tests).
+#
+# Enable once per clone (worktrees share it):  git config core.hooksPath .githooks
+set -u
+
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pre-commit.d"
+[[ -d $dir ]] || exit 0
+
+while IFS= read -r -d '' hook; do
+  [[ -f $hook && -x $hook ]] || continue
+  "$hook"
+  status=$?
+  if ((status != 0)); then
+    echo "[pre-commit]  ${hook##*/} failed (exit $status). Commit aborted." >&2
+    exit "$status"
+  fi
+done < <(find "$dir" -mindepth 1 -maxdepth 1 -print0 | LC_ALL=C sort -z)

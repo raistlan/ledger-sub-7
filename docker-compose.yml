@@ -11,5 +11,29 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # Throwaway test database matching prod's major version (Neon, PG 18).
+  # Started by scripts/infra-test.sh (compose project "l7-test"), not by plain
+  # `docker compose up`. Data lives on tmpfs: every container start is clean.
+  db-test:
+    image: postgres:18-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: l7_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # TCP, not the socket: initdb's temporary server listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "l7_test"]
+      interval: 5s
+      start_period: 30s
+      start_interval: 500ms
+      timeout: 3s
+      retries: 5
+
 volumes:
   pgdata:
