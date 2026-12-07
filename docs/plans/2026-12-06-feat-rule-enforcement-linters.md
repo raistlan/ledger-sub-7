@@ -100,14 +100,14 @@ Then one commit per rule, each with its fixtures and baseline:
 | Check | Kind | Violations today | `CLAUDE.md` after | Status (2026-12-07) |
 |---|---|---|---|---|
 | no inline `fontFamily` strings | ast-grep | 0 | remove | committed `6b92187` |
-| no `new Date()` that can run on the server | ast-grep | 2 | remove | built; waits on the owner's seed |
+| no `new Date()` that can run on the server | ast-grep | 2 | remove | committed `5974e2a` (baseline seeded by the owner); `useLocalToday.ts` exemption removed `75116bd` |
 | `app/modules/` imports no fastapi/sqlalchemy | ast-grep | 0 | keep (design) | committed `a7fe931` |
 | no `% 7` week math outside `utils/week.py` | ast-grep | 0 | remove | committed `4ad191a` |
 | route files ≤ 300 lines | script | 3 | keep (design) | not built |
 | every hook/util has a neighboring test | script | 1 (`utils/api.ts`) | remove | not built |
 | every endpoint returns the `{data}` envelope | ast-grep (was: pytest over `app.routes`) | 0 | keep (design) | committed `24bfe69` |
-| oxlint correctness + react-hooks | oxlint | 6 | n/a | config written, not wired in |
-| ruff `E4,E7,E9,F` | ruff | 5 | n/a | config written, not wired in |
+| oxlint correctness + react-hooks | oxlint | 6 | n/a | findings fixed, wired in `bf4c79d` |
+| ruff `E4,E7,E9,F` | ruff | 5 | n/a | findings fixed, wired in `bf4c79d` |
 
 **Notes from building the rules:**
 - **`no-server-today`** flags `new Date()` with no arguments anywhere in `frontend/app`, except inside `useEffect`/`useLayoutEffect` and in `useLocalToday.ts`. The plan's narrower scope (`*.server.ts` and loaders) would miss render code, which also runs during SSR. That's where both hits are:
@@ -119,7 +119,11 @@ Then one commit per rule, each with its fixtures and baseline:
   - 3 × E402 in `alembic/env.py`: imports after the `sys.path` setup, which is intentional;
   - E741 (`l`) in `app/main.py`;
   - an unused import in `tests/test_entries.py`.
-- **Wiring in oxlint, ruff and the two scripts** means editing `lint/run.mjs`, which is protected. Each needs its counts per file, keyed by the tool's rule name, so the existing ratchet covers them.
+- **`useLocalToday` (owner decision: one clock in `root.tsx`).** `root.tsx`'s existing effect is now the only place that reads the browser's clock. It writes the `localDate` cookie for loaders and sets `utils/localDate.ts` for render code. The hook reads that store through `useSyncExternalStore`: the loader's date during SSR and hydration, the browser's after. The two alternatives were rejected:
+  - a `useEffect` + `setState` version fails oxlint's `react(set-state-in-effect)`;
+  - exempting the hook from `no-server-today` would loosen the rule.
+- **oxlint and ruff** are one check each (`oxlint`, `ruff`), counted per file, so the existing ratchet, hooks and failure format cover them. Each runs only when files of its language are in scope. All 11 existing findings were fixed instead of baselined.
+- **Still not built:** the route-length and neighbouring-test scripts.
 
 **Pending (not built):** a `dialogPhase` vs boolean-state check. First settle in `CLAUDE.md` whether dropdowns count as dialogs.
 
