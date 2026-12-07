@@ -1,0 +1,13 @@
+id: modules-no-framework
+valid:
+  - 'from decimal import Decimal'                            # modules/amounts.py
+  - 'from app.models import Entry'                           # modules/reports.py: rows are fine
+  - 'from app.utils.week import get_week_end, get_week_start'
+invalid:
+  - 'from fastapi import HTTPException'
+  - 'from sqlalchemy import select'
+  - 'from sqlalchemy.ext.asyncio import AsyncSession'
+  - 'from app.database import get_db'
+  - 'from app.dependencies import get_current_user'
+  - 'import sqlalchemy as sa'
+  - 'import starlette.status'

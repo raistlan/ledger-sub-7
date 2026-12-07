@@ -1,0 +1,21 @@
+id: modules-no-framework
+language: Python
+severity: error
+message: app/modules imports a web or database framework
+note: |
+  Fix: app/modules/ takes plain values or already-queried rows and raises plain
+  exceptions, so its tests need no database. Do the HTTP or database work in the
+  router and pass the values in.
+files:
+  - backend/app/modules/**/*.py
+rule:
+  any:
+    - kind: import_from_statement
+      has:
+        field: module_name
+        regex: "^(fastapi|starlette|sqlalchemy|app\\.database|app\\.dependencies)(\\.|$)"
+    - kind: import_statement
+      has:
+        stopBy: end
+        kind: dotted_name
+        regex: "^(fastapi|starlette|sqlalchemy|app\\.database|app\\.dependencies)(\\.|$)"
