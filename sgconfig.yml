@@ -1,0 +1,11 @@
+# ast-grep project config. Project-specific lint rules live in lint/rules/,
+# one per file; their fixtures live in lint/rule-tests/. Run through
+# lint/run.mjs (npm run lint), which applies the baseline ratchet.
+ruleDirs:
+  - lint/rules
+testConfigs:
+  - testDir: lint/rule-tests
+languageGlobs:
+  # Parse plain .ts as TSX so one rule covers both. Fine for this codebase:
+  # it has no angle-bracket type assertions (<T>x), the one construct TSX rejects.
+  tsx: ["*.ts"]

@@ -1,0 +1,20 @@
+id: no-hex-color
+valid:
+  # Named constants from utils/win95.ts are the fix.
+  - 'const style = { color: colors.text, backgroundColor: colors.bg };'
+  # Hash strings that are not colors.
+  - 'navigate("#top");'
+  - 'const id = "#entry-list";'
+  - 'const hash = "#added-items";'      # hex letters, but not a color length
+  - 'const ref = "issue#123";'
+invalid:
+  # Copied from real violations in this repo (2026-12-07).
+  - 'bgColor = "#1a1a1a";'                                                   # components/PipBar.tsx
+  - '<div style={{ color: "#cc4444", fontSize: 34, letterSpacing: "0.04em" }}>'  # components/W95Dialog.tsx
+  - 'const c = { backgroundColor: "#080808" };'                              # routes/settings.tsx
+  - 'const c = { color: idx === weekStart ? "#aaccff" : colors.text };'      # routes/settings.tsx
+  - 'const c = { border: `1px solid #cc4444` };'                             # routes/login.tsx (inside a longer string)
+  # Other shapes the rule must catch.
+  - 'const c = "#FFF";'
+  - 'const cls = "bg-[#123456]";'
+  - 'const shadow = "0 0 0 1px #00000080";'
