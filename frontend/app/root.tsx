@@ -14,6 +14,8 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import "./styles/fonts.css";
 import { colors, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
+import { localDate } from "~/utils/localDate";
+import { toISODate } from "~/utils/weeks";
 
 export const links: Route.LinksFunction = () => [
   {
@@ -173,20 +175,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   useEffect(() => {
-    function setLocalDateCookie() {
+    // The one place the browser's clock is read: the cookie is for SSR loaders,
+    // the store for render code (hooks/useLocalToday).
+    function publishLocalDate() {
       if (document.visibilityState !== "visible") return;
-      const d = new Date();
-      const iso = [
-        d.getFullYear(),
-        String(d.getMonth() + 1).padStart(2, "0"),
-        String(d.getDate()).padStart(2, "0"),
-      ].join("-");
+      const iso = toISODate(new Date());
       document.cookie = `localDate=${iso}; path=/; SameSite=Lax`;
+      localDate.set(iso);
     }
 
-    setLocalDateCookie(); // set on mount (covers every page load / new tab)
-    document.addEventListener("visibilitychange", setLocalDateCookie);
-    return () => document.removeEventListener("visibilitychange", setLocalDateCookie);
+    publishLocalDate(); // on mount (covers every page load / new tab)
+    document.addEventListener("visibilitychange", publishLocalDate);
+    return () => document.removeEventListener("visibilitychange", publishLocalDate);
   }, []);
 
   return <Outlet />;

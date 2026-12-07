@@ -1,19 +1,19 @@
-import { useEffect, useState } from "react";
-import { toISODate } from "~/utils/weeks";
+import { useSyncExternalStore } from "react";
+import { localDate } from "~/utils/localDate";
 
 /**
  * Today's date in the user's timezone, as YYYY-MM-DD.
  *
  * Render code also runs during SSR, where the clock is the server's. So the
- * first render uses serverToday (the loader's date from the localDate cookie),
- * which SSR and hydration agree on; the browser's own date replaces it in an
- * effect. That covers the first visit (no cookie yet) and a page left open
- * past midnight until the next render.
+ * server render and hydration use serverToday (the loader's date, from the
+ * localDate cookie). In the browser the hook follows the date root.tsx
+ * publishes (utils/localDate.ts), which it reads again whenever the tab
+ * becomes visible, so a page left open past midnight moves to the new day.
  */
 export function useLocalToday(serverToday: string): string {
-  const [today, setToday] = useState(serverToday);
-  useEffect(() => {
-    setToday(toISODate(new Date()));
-  }, []);
-  return today;
+  return useSyncExternalStore(
+    localDate.subscribe,
+    () => localDate.get() ?? serverToday,
+    () => serverToday,
+  );
 }
