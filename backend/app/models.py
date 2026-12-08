@@ -72,6 +72,8 @@ class Entry(Base):
         CheckConstraint("amount > 0", name="ck_entries_amount_positive"),
         CheckConstraint("type IN ('expense', 'credit')", name="ck_entries_type"),
         Index("ix_entries_user_id_date_created_at", "user_id", "date", "created_at"),
+        # Created by migration 001; declared so autogenerate does not drop it.
+        Index("ix_entries_budget_id_date", "budget_id", "date"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
