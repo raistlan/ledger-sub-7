@@ -1,7 +1,7 @@
 # Refactor: split `routes/reports.tsx` and `routes/settings.tsx`
 
 Date: 2026-12-07
-Status: **implemented** 2026-12-07; the owner's manual check in the browser is still to do
+Status: **done** 2026-12-07; checked in the browser by the owner
 
 ## Problem statement
 
