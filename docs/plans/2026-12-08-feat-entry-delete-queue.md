@@ -54,4 +54,4 @@ Tap DEL on a row twice in a row and the home screen is replaced by a
 - [ ] A delete that fails (offline, server error) brings the row back, with the
       screen intact.
 - [ ] Deleting an entry already deleted elsewhere succeeds quietly.
-- [ ] `npm test`, `npm run typecheck` and `npm run lint` pass.
+- [x] `npm test`, `npm run typecheck` and `npm run lint` pass.

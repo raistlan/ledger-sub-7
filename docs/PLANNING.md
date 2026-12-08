@@ -202,6 +202,10 @@ them when the signal dropped or the app was killed.
   `storage` event.
 - Known gap, accepted: if a save's reply is lost and the entry is deleted on
   another device before the resend, the resend brings it back.
+- Deletes are **not** queued. DEL hides the row at once and sends one request
+  through the `entries/delete` resource route, which counts a `404` as deleted.
+  If the request fails, the row shows again and nothing is retried
+  (`docs/plans/2026-12-08-feat-entry-delete-queue.md`).
 
 ### ADR-013: PWA Configuration
 
