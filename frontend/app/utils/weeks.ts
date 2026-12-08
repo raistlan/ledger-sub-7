@@ -43,6 +43,16 @@ export function formatWeekLabel(start: Date): string {
   return `WK OF ${months[start.getMonth()]} ${String(start.getDate()).padStart(2, "0")}`;
 }
 
+/**
+ * The status bar's "WK OF MMM DD" for a YYYY-MM-DD date, or "" when the date
+ * isn't known yet (the server render: see hooks/useLocalToday). Weeks start on
+ * Sunday here; the status bar has no user settings.
+ */
+export function weekLabelFor(todayIso: string): string {
+  if (!todayIso) return "";
+  return formatWeekLabel(getWeekStart(new Date(todayIso + "T12:00:00")));
+}
+
 export function formatDayLabel(d: Date): string {
   const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   return `${days[d.getDay()]} ${String(d.getDate()).padStart(2, "0")}`;

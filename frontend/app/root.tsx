@@ -15,7 +15,8 @@ import "./app.css";
 import "./styles/fonts.css";
 import { colors, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
 import { localDate } from "~/utils/localDate";
-import { toISODate } from "~/utils/weeks";
+import { toISODate, weekLabelFor } from "~/utils/weeks";
+import { useLocalToday } from "~/hooks/useLocalToday";
 
 export const links: Route.LinksFunction = () => [
   {
@@ -29,18 +30,10 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/icons/icon-192.png" },
 ];
 
-function getWeekLabel() {
-  const now = new Date();
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - now.getDay()); // back to Sunday
-  const month = weekStart
-    .toLocaleString("en-US", { month: "short" })
-    .toUpperCase();
-  const day = String(weekStart.getDate()).padStart(2, "0");
-  return `WK OF ${month} ${day}`;
-}
-
 export function Layout({ children }: { children: React.ReactNode }) {
+  // Empty in the server render, the browser's week after hydration.
+  const weekLabel = weekLabelFor(useLocalToday(""));
+
   return (
     <html lang="en">
       <head>
@@ -160,7 +153,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   textAlign: "center",
                 }}
               >
-                {getWeekLabel()}
+                {weekLabel}
               </div>
             </div>
           </div>

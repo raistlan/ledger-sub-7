@@ -1,4 +1,4 @@
-import { getWeekStart, getWeekEnd, getDaysLeft, toISODate } from "./weeks";
+import { getWeekStart, getWeekEnd, getDaysLeft, toISODate, weekLabelFor } from "./weeks";
 import type { WeekStartDay } from "~/types/api";
 
 /**
@@ -136,5 +136,17 @@ describe("getDaysLeft", () => {
         expect(result).toBeGreaterThanOrEqual(0);
       }
     }
+  });
+});
+
+describe("weekLabelFor", () => {
+  it("labels the week by its Sunday start, from a YYYY-MM-DD date", () => {
+    expect(weekLabelFor("2026-12-09")).toBe("WK OF DEC 06"); // a Wednesday
+    expect(weekLabelFor("2026-12-06")).toBe("WK OF DEC 06"); // the Sunday itself
+    expect(weekLabelFor("2027-01-02")).toBe("WK OF DEC 27"); // across a year
+  });
+
+  it("is empty when the date isn't known yet (server render)", () => {
+    expect(weekLabelFor("")).toBe("");
   });
 });
