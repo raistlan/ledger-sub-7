@@ -297,3 +297,56 @@ async def test_update_entry_omitting_memo_preserves_it(client: AsyncClient, db_s
     data = resp.json()["data"]
     assert data["amount"] == 20.0
     assert data["memo"] == "keep this"
+
+
+# ── Idempotent create (client-generated id) ──────────────────────────────────
+
+
+async def _count_entries(db: AsyncSession, user_id: uuid.UUID) -> int:
+    from sqlalchemy import select, func
+    result = await db.execute(select(func.count()).select_from(Entry).where(Entry.user_id == user_id))
+    return result.scalar_one()
+
+
+@pytest.mark.asyncio
+async def test_create_entry_with_client_id_uses_it(client: AsyncClient, db_session: AsyncSession):
+    user, _ = await _create_user_with_budget(db_session)
+    entry_id = str(uuid.uuid4())
+
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).post(
+        "/api/v1/entries",
+        json={"id": entry_id, "amount": 4.50, "type": "expense", "date": "2026-03-01"},
+        headers=_csrf_header(),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["id"] == entry_id
+
+
+@pytest.mark.asyncio
+async def test_create_entry_replay_returns_same_row_without_duplicate(client: AsyncClient, db_session: AsyncSession):
+    """A retried POST whose first response was lost must not create a second entry."""
+    user, _ = await _create_user_with_budget(db_session)
+    body = {"id": str(uuid.uuid4()), "amount": 4.50, "type": "expense", "date": "2026-03-01", "memo": "coffee"}
+
+    first = await _as(client, _auth_cookies_with_csrf(user.id)).post("/api/v1/entries", json=body, headers=_csrf_header())
+    replay = await _as(client, _auth_cookies_with_csrf(user.id)).post("/api/v1/entries", json=body, headers=_csrf_header())
+
+    assert first.status_code == 200
+    assert replay.status_code == 200
+    assert replay.json()["data"] == first.json()["data"]
+    assert await _count_entries(db_session, user.id) == 1
+
+
+@pytest.mark.asyncio
+async def test_create_entry_with_another_users_id_conflicts(client: AsyncClient, db_session: AsyncSession):
+    owner, _ = await _create_user_with_budget(db_session)
+    other, _ = await _create_user_with_budget(db_session)
+    entry_id = str(uuid.uuid4())
+    body = {"id": entry_id, "amount": 4.50, "type": "expense", "date": "2026-03-01"}
+
+    await _as(client, _auth_cookies_with_csrf(owner.id)).post("/api/v1/entries", json=body, headers=_csrf_header())
+    resp = await _as(client, _auth_cookies_with_csrf(other.id)).post("/api/v1/entries", json=body, headers=_csrf_header())
+
+    assert resp.status_code == 409
+    assert "4.5" not in resp.text  # never echoes the other user's row
+    assert await _count_entries(db_session, other.id) == 0
