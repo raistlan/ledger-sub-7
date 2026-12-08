@@ -123,9 +123,9 @@ Then one commit per rule, each with its fixtures and baseline:
   - a `useEffect` + `setState` version fails oxlint's `react(set-state-in-effect)`;
   - exempting the hook from `no-server-today` would loosen the rule.
 - **oxlint and ruff** are one check each (`oxlint`, `ruff`), counted per file, so the existing ratchet, hooks and failure format cover them. Each runs only when files of its language are in scope. All 11 existing findings were fixed instead of baselined.
-- **Remaining:** the `dialogPhase` vs boolean-state check, once the owner decides whether dropdowns count as dialogs.
+- **Done:** every check in the table is built.
 
-**Pending (not built):** a `dialogPhase` vs boolean-state check. First settle in `CLAUDE.md` whether dropdowns count as dialogs.
+**Dropped (owner decision, 2026-12-07):** a `dialogPhase` vs boolean-state check. It would have to guess from variable names, and the rule shapes design, so it stays in `CLAUDE.md` only. Dropdown menus aren't dialogs; `CLAUDE.md` now says so.
 
 ## Files affected
 

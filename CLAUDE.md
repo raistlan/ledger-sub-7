@@ -182,9 +182,9 @@ When a check starts enforcing a rule, trim the rule here to its design-shaping s
 
 ### Frontend Patterns
 
-**Win95 Styling:** Use `utils/win95.ts` constants (`colors`, `font`, border helpers) for all UI. Do not hardcode font names inline — go through the utility.
+**Win95 Styling:** Use `utils/win95.ts` constants (`colors`, `font`, border helpers) for all UI.
 
-**Dialog State Machine:** Modal state is managed as a single `dialogPhase` string union, not separate open/close booleans. When adding a new dialog, extend the union — don't introduce a new independent boolean.
+**Dialog State Machine:** Modal state is managed as a single `dialogPhase` string union, not separate open/close booleans. When adding a new dialog, extend the union — don't introduce a new independent boolean. Dropdown menus aren't dialogs: they may keep their own boolean.
 
 **Deferred Loading:** Use React Router's `<Await>` + `<Suspense>` for data that can load progressively. Parallelize critical data fetches; defer anything non-blocking.
 
