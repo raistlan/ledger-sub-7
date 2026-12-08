@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useFetcher, useNavigate } from "react-router";
+import { useFetcher } from "react-router";
+import { TitleBar } from "~/components/TitleBar";
 import type { Route } from "./+types/reports";
-import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
+import { colors, font, sunkenBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { getWeekStart, getWeekEnd, toISODate } from "~/utils/weeks";
 import { ReportEntryRow } from "~/components/EntryRow";
@@ -59,7 +60,6 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 
 export default function ReportsPage({ loaderData }: Route.ComponentProps) {
   const { user, summary, today } = loaderData;
-  const navigate = useNavigate();
 
   // useFetcher for range changes prevents out-of-order response race
   const fetcher = useFetcher<typeof loader>();
@@ -106,38 +106,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
         overflow: "hidden",
       }}
     >
-      {/* Title bar */}
-      <div
-        style={{
-          backgroundColor: colors.titleBar,
-          padding: "6px 12px",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexShrink: 0,
-        }}
-      >
-        <button
-          onClick={() => navigate("/")}
-          style={{
-            ...raisedBorder(),
-            backgroundColor: colors.surface,
-            color: colors.text,
-            fontFamily: font,
-            fontSize: 18,
-            padding: "3px 12px",
-            cursor: "pointer",
-            outline: "none",
-          }}
-        >
-          ◄
-        </button>
-        <span
-          style={{ color: colors.titleBarText, fontSize: 24, letterSpacing: "0.06em" }}
-        >
-          REPORTS
-        </span>
-      </div>
+      <TitleBar title="REPORTS" />
 
       {/* Range Selector */}
       <div

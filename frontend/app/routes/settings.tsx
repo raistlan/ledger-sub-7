@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate, redirect, useSubmit } from "react-router";
+import { redirect, useSubmit } from "react-router";
+import { TitleBar } from "~/components/TitleBar";
 import type { Route } from "./+types/settings";
 import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { W95Btn } from "~/components/W95Btn";
@@ -59,7 +60,6 @@ const DAYS = [
 
 export default function SettingsPage({ loaderData }: Route.ComponentProps) {
   const { user, budget } = loaderData;
-  const navigate = useNavigate();
   const submit = useSubmit();
 
   const [budgetValue, setBudgetValue] = useState(String(budget.weekly_amount));
@@ -79,38 +79,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
         overflow: "hidden",
       }}
     >
-      {/* Title bar */}
-      <div
-        style={{
-          backgroundColor: colors.titleBar,
-          padding: "6px 12px",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexShrink: 0,
-        }}
-      >
-        <button
-          onClick={() => navigate("/")}
-          style={{
-            ...raisedBorder(),
-            backgroundColor: colors.surface,
-            color: colors.text,
-            fontFamily: font,
-            fontSize: 18,
-            padding: "3px 12px",
-            cursor: "pointer",
-            outline: "none",
-          }}
-        >
-          ◄
-        </button>
-        <span
-          style={{ color: colors.titleBarText, fontSize: 24, letterSpacing: "0.06em" }}
-        >
-          SETTINGS
-        </span>
-      </div>
+      <TitleBar title="SETTINGS" />
 
       {/* Settings form */}
       <form
