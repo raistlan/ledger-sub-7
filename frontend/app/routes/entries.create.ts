@@ -1,8 +1,8 @@
 import type { Route } from "./+types/entries.create";
 import { ApiClient } from "~/lib/api.server";
 
-// Option 3 PoC: resource route the outbox posts one entry to. Always answers
-// with JSON, never throws, so a failure can't replace the home screen.
+// The resource route the outbox (hooks/useEntryOutbox.ts) posts one entry to.
+// Always answers with JSON, never throws, so a failure can't replace the home screen.
 //   { ok: true }                       saved (or already saved: same id)
 //   { ok: false, retry: true }         server or network trouble: try again
 //   { ok: false, retry: false }        rejected (4xx): eject the entry
