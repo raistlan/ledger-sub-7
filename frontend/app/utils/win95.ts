@@ -16,6 +16,7 @@ export const colors = {
   titleBarBright: "#0000aa",
   titleBarText: "#ffffff",
   danger: "#cc4444",
+  dangerMuted: "#cc6666", // destructive actions: DEL, LOG OUT
   screen: "#080808", // calculator display and text inputs
   keyAccent: "#000066", // the calculator's = key
   keyAccentText: "#88aaff",
