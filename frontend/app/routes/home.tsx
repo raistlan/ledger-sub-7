@@ -11,6 +11,7 @@ import {
 import { EditEntryDialog } from "~/components/EditEntryDialog";
 import { HomeEntriesSection, HomeEntriesSkeleton } from "~/components/HomeEntries";
 import { useEntryOutbox, toUnsaved } from "~/hooks/useEntryOutbox";
+import { useDeleteEntry } from "~/hooks/useDeleteEntry";
 import { Calculator } from "~/components/Calculator";
 import { KebabMenu } from "~/components/KebabMenu";
 import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
@@ -64,13 +65,6 @@ export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
   const intent = formData.get("intent");
   if (typeof intent !== "string") return { ok: false };
-
-  if (intent === "delete") {
-    const entryId = formData.get("entryId");
-    if (typeof entryId !== "string") return { ok: false };
-    await api.delete(`/entries/${entryId}`);
-    return { ok: true };
-  }
 
   if (intent === "update") {
     const entryId = formData.get("entryId");
@@ -145,6 +139,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   const entryOutbox = useEntryOutbox(user.id, entriesDeferred);
   const unsaved = useMemo(() => toUnsaved(entryOutbox.queue), [entryOutbox.queue]);
 
+  // DEL hides the row at once; it comes back if the delete fails (hooks/useDeleteEntry.ts).
+  const deletes = useDeleteEntry();
+
   // Selection state
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -214,12 +211,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
               unsaved={unsaved}
               onRetry={entryOutbox.retry}
               onDiscard={entryOutbox.discard}
-              onDelete={(entryId) => {
-                const form = new FormData();
-                form.set("intent", "delete");
-                form.set("entryId", entryId);
-                submit(form, { method: "post" });
-              }}
+              hiddenIds={deletes.hiddenIds}
+              onDelete={deletes.remove}
             />
           )}
         </Await>
