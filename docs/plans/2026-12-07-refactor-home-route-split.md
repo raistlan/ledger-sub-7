@@ -184,13 +184,12 @@ The pre-commit hook lowered both baselines on each commit. The fallback step
   - The kebab button and menu now render next to each other. Both are
     absolutely positioned with their own z-index, so nothing moves on screen.
   - CLAUDE.md "Calculator Input" now points at `hooks/useCalculatorEntry.ts`.
-- **Found, kept as is (no behaviour changes in this refactor):**
-  - **SAVE MEMO skips the partial-cents dialog.** It commits a result like
-    1.234 unrounded, where `=` asks first. A test pins this, so a fix will
-    show up as a deliberate test change.
-  - The `#cc4444`, `#cc6666` and `#080808` literals elsewhere (`login.tsx`,
-    `W95Dialog.tsx`, `EntryRow.tsx`, `EditEntryDialog.tsx`, `settings.tsx`,
-    `root.tsx`, `$.tsx`, `SessionExpiredBoundary.tsx`) can now switch to the
-    new palette names. Each switch lowers the `no-hex-color` baseline.
+- **Found while refactoring, fixed afterwards** (owner's request):
+  - **SAVE MEMO skipped the partial-cents dialog** and committed results like
+    1.234 unrounded. It now shares `=`'s path (`submitResult`), and the memo is
+    kept through the dialog (`a29707e`).
+  - **15 hex literals elsewhere matched a palette entry** and now use its name
+    (`63bdc0b`). Colors with no palette name yet stay baselined
+    (`settings.tsx`, `W95Btn.tsx`, `PipBar.tsx`).
 - **Not done:** the manual check in `npm run dev`. It needs a Google sign-in
   in a browser, so the owner has to do it.
