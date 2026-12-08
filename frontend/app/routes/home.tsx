@@ -4,7 +4,6 @@ import { Await } from "react-router";
 import type { Route } from "./+types/home";
 import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
-import { evalExpression } from "~/utils/calculator";
 import {
   getWeekStart,
   getWeekEnd,
@@ -24,6 +23,7 @@ import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
 import { buildLoginRedirect } from "~/utils/redirects";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
 import { useLocalToday } from "~/hooks/useLocalToday";
+import { useCalculatorEntry } from "~/hooks/useCalculatorEntry";
 import type { Entry, Budget, User } from "~/types/api";
 export { SessionExpiredBoundary as ErrorBoundary } from "~/components/SessionExpiredBoundary";
 
@@ -109,15 +109,6 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   return { ok: false };
-}
-
-type DialogPhase = "none" | "negative" | "partial_cents" | "edit";
-
-interface PendingEntry {
-  amount: number;
-  type: "expense" | "credit";
-  memo: string;
-  date: string;
 }
 
 // ── HomeEntriesSkeleton ──────────────────────────────────────────────────────
@@ -357,24 +348,48 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
   const isSubmitting = navigation.state !== "idle";
 
-  // Calculator state
-  const [display, setDisplay] = useState("");
-  const [entryType, setEntryType] = useState<"expense" | "credit">("expense");
-  const [showMemo, setShowMemo] = useState(false);
-  const [memoText, setMemoText] = useState("");
-  const [pendingExpr, setPendingExpr] = useState("");
+  const localToday = useLocalToday(today);
 
-  // Dialog state machine — never two booleans
-  const [dialogPhase, setDialogPhase] = useState<DialogPhase>("none");
-  const [pendingEntry, setPendingEntry] = useState<PendingEntry | null>(null);
+  // Calculator, memo and the dialog state machine (hooks/useCalculatorEntry.ts)
+  const {
+    display,
+    entryType,
+    setEntryType,
+    showMemo,
+    memoText,
+    setMemoText,
+    pendingExpr,
+    dialogPhase,
+    pendingEntry,
+    handleKey,
+    saveMemo,
+    cancelMemo,
+    cancelDialog,
+    roundDown,
+    roundUp,
+    makePositive,
+    addAsCredit,
+    openEdit,
+    closeEdit,
+  } = useCalculatorEntry({
+    localToday,
+    isSubmitting,
+    onCommit: (entry) => {
+      const form = new FormData();
+      form.set("intent", "create");
+      form.set("amount", String(Math.abs(entry.amount)));
+      form.set("type", entry.type);
+      form.set("memo", entry.memo);
+      form.set("date", entry.date);
+      submit(form, { method: "post" });
+    },
+  });
 
   // Selection state
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Edit entry dialog
   const editDialog = useEditEntryDialog();
-
-  const localToday = useLocalToday(today);
 
   // Kebab menu
   const [showKebab, setShowKebab] = useState(false);
@@ -388,120 +403,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     }
   }, [showMemo]);
 
-  function handleKey(key: string) {
-    if (showMemo) return;
-    if (isSubmitting) return;
-
-    if (key === "BS") {
-      setDisplay((d) => d.slice(0, -1));
-      return;
-    }
-
-    if (key === "MEMO") {
-      if (!display.trim()) return;
-      const result = evalExpression(display);
-      if (result !== null && result > 0) {
-        setPendingExpr(display);
-        setShowMemo(true);
-      }
-      return;
-    }
-
-    if (key === "=") {
-      if (!display.trim()) return;
-      const result = evalExpression(display);
-      if (result === null) {
-        setDisplay("ERR");
-        setTimeout(() => setDisplay(""), 1000);
-        return;
-      }
-
-      const snapshot: PendingEntry = {
-        amount: result,
-        type: entryType,
-        memo: "",
-        date: localToday,
-      };
-
-      if (result < 0) {
-        setPendingEntry(snapshot);
-        setDialogPhase("negative");
-        return;
-      }
-
-      const rounded = Math.round(result * 100) / 100;
-      if (Math.abs(result - rounded) > 0.0001) {
-        setPendingEntry({ ...snapshot, amount: result });
-        setDialogPhase("partial_cents");
-        return;
-      }
-
-      commitEntry({ ...snapshot, amount: rounded });
-      return;
-    }
-
-    // Prevent double operators
-    const ops = ["+", "-", "x", "/"];
-    const last = display[display.length - 1];
-    if (ops.includes(key) && ops.includes(last)) {
-      setDisplay((d) => d.slice(0, -1) + key);
-      return;
-    }
-    if (ops.includes(key) && !display) return;
-    setDisplay((d) => d + key);
-  }
-
-  function commitEntry(entry: PendingEntry) {
-    if (isSubmitting) return;
-    const form = new FormData();
-    form.set("intent", "create");
-    form.set("amount", String(Math.abs(entry.amount)));
-    form.set("type", entry.type);
-    form.set("memo", entry.memo);
-    form.set("date", entry.date);
-    submit(form, { method: "post" });
-    setDisplay("");
-    setMemoText("");
-    setPendingExpr("");
-    setShowMemo(false);
-    setDialogPhase("none");
-    setPendingEntry(null);
-  }
-
-  function handleDialogCancel() {
-    setDialogPhase("none");
-    setPendingEntry(null);
-  }
-
-  function handleRoundDown() {
-    if (!pendingEntry) return;
-    const val = Math.floor(pendingEntry.amount * 100) / 100;
-    commitEntry({ ...pendingEntry, amount: val });
-  }
-
-  function handleRoundUp() {
-    if (!pendingEntry) return;
-    const val = Math.ceil(pendingEntry.amount * 100) / 100;
-    commitEntry({ ...pendingEntry, amount: val });
-  }
-
-  function handleMakePositive() {
-    if (!pendingEntry) return;
-    commitEntry({ ...pendingEntry, amount: Math.abs(pendingEntry.amount) });
-  }
-
-  function handleAddAsCredit() {
-    if (!pendingEntry) return;
-    commitEntry({
-      ...pendingEntry,
-      amount: Math.abs(pendingEntry.amount),
-      type: "credit",
-    });
-  }
-
   function handleEditCancel() {
     editDialog.cancel();
-    setDialogPhase("none");
+    closeEdit();
   }
 
   function handleEditSave(updates: {
@@ -510,7 +414,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     memo: string;
   }) {
     editDialog.save(updates);
-    setDialogPhase("none");
+    closeEdit();
     setSelectedId(null);
   }
 
@@ -562,7 +466,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
               onSelect={setSelectedId}
               onEditOpen={(entry) => {
                 editDialog.open(entry);
-                setDialogPhase("edit");
+                openEdit();
               }}
               onDelete={(entryId) => {
                 const form = new FormData();
@@ -718,17 +622,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
               value={memoText}
               onChange={(e) => setMemoText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  const result = evalExpression(pendingExpr);
-                  if (result !== null && result > 0) {
-                    commitEntry({
-                      amount: result,
-                      type: entryType,
-                      memo: memoText,
-                      date: localToday,
-                    });
-                  }
-                }
+                if (e.key === "Enter") saveMemo();
               }}
               placeholder="enter memo..."
               style={{
@@ -746,27 +640,13 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
             />
             <div style={{ display: "flex", gap: 8 }}>
               <W95Btn
-                onClick={() => {
-                  setShowMemo(false);
-                  setPendingExpr("");
-                  setMemoText("");
-                }}
+                onClick={cancelMemo}
                 style={{ flex: 1, fontSize: 17 }}
               >
                 CANCEL
               </W95Btn>
               <W95Btn
-                onClick={() => {
-                  const result = evalExpression(pendingExpr);
-                  if (result !== null && result > 0) {
-                    commitEntry({
-                      amount: result,
-                      type: entryType,
-                      memo: memoText,
-                      date: localToday,
-                    });
-                  }
-                }}
+                onClick={saveMemo}
                 style={{ flex: 2, fontSize: 17 }}
               >
                 SAVE MEMO
@@ -853,17 +733,17 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       {dialogPhase === "partial_cents" && pendingEntry && (
         <PartialCentsDialog
           amount={pendingEntry.amount}
-          onCancel={handleDialogCancel}
-          onRoundDown={handleRoundDown}
-          onRoundUp={handleRoundUp}
+          onCancel={cancelDialog}
+          onRoundDown={roundDown}
+          onRoundUp={roundUp}
         />
       )}
       {dialogPhase === "negative" && pendingEntry && (
         <NegativeResultDialog
           amount={pendingEntry.amount}
-          onCancel={handleDialogCancel}
-          onMakePositive={handleMakePositive}
-          onAddAsCredit={handleAddAsCredit}
+          onCancel={cancelDialog}
+          onMakePositive={makePositive}
+          onAddAsCredit={addAsCredit}
         />
       )}
       {dialogPhase === "edit" && editDialog.editingEntry && (

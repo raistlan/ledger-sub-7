@@ -192,7 +192,7 @@ When a check starts enforcing a rule, trim the rule here to its design-shaping s
 
 **Date Handling:** The frontend determines the user's local date and passes it to the API as `YYYY-MM-DD`. The backend trusts it. Never use `new Date()` server-side to determine "today" — use `useLocalToday` hook in the browser or read the session date cookie in SSR loaders.
 
-**Calculator Input:** `utils/calculator.ts` evaluates math expressions. If the result is negative, a confirmation dialog fires. If it has >2 decimal places, a rounding dialog fires. Both are handled in the `home.tsx` dialog state machine.
+**Calculator Input:** `utils/calculator.ts` evaluates math expressions. If the result is negative, a confirmation dialog fires. If it has >2 decimal places, a rounding dialog fires. Both are handled in the dialog state machine in `hooks/useCalculatorEntry.ts`.
 
 ### Backend Patterns
 

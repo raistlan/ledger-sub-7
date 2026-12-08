@@ -21,7 +21,7 @@
     "backend": 23
   },
   "route-length": {
-    "frontend/app/routes/home.tsx": 578,
+    "frontend/app/routes/home.tsx": 458,
     "frontend/app/routes/reports.tsx": 72,
     "frontend/app/routes/settings.tsx": 14
   }
