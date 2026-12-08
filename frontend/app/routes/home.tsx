@@ -11,6 +11,7 @@ import {
 import { EditEntryDialog } from "~/components/EditEntryDialog";
 import { HomeEntriesSection, HomeEntriesSkeleton } from "~/components/HomeEntries";
 import { Calculator } from "~/components/Calculator";
+import { KebabMenu } from "~/components/KebabMenu";
 import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
 import { buildLoginRedirect } from "~/utils/redirects";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
@@ -230,29 +231,16 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
         </Await>
       </Suspense>
 
-      {/* ── KEBAB MENU BUTTON (always visible, overlaid on header) ── */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setShowKebab((k) => !k);
+      {/* ── KEBAB MENU (always visible, overlaid on header) ── */}
+      <KebabMenu
+        open={showKebab}
+        onToggle={() => setShowKebab((k) => !k)}
+        onNavigate={(path) => {
+          setShowKebab(false);
+          navigate(path);
         }}
-        style={{
-          position: "absolute",
-          top: 12,
-          right: 12,
-          background: "none",
-          border: "none",
-          color: colors.textMuted,
-          fontSize: 26,
-          cursor: "pointer",
-          padding: "2px 6px",
-          fontFamily: font,
-          lineHeight: 1,
-          zIndex: 10,
-        }}
-      >
-        ⋮
-      </button>
+        onLogout={handleLogout}
+      />
 
       {/* ── CALCULATOR ── */}
       <Calculator
@@ -267,79 +255,6 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
         onSaveMemo={saveMemo}
         onCancelMemo={cancelMemo}
       />
-
-      {/* ── KEBAB MENU ── */}
-      {showKebab && (
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            position: "absolute",
-            top: 48,
-            right: 10,
-            width: 170,
-            backgroundColor: colors.surface,
-            borderStyle: "solid",
-            borderWidth: 2,
-            borderTopColor: colors.borderLight,
-            borderLeftColor: colors.borderLight,
-            borderBottomColor: colors.borderDark,
-            borderRightColor: colors.borderDark,
-            zIndex: 200,
-          }}
-        >
-          {[
-            { label: "REPORTS", path: "/reports" },
-            { label: "SETTINGS", path: "/settings" },
-          ].map((item) => (
-            <div
-              key={item.label}
-              onClick={() => {
-                setShowKebab(false);
-                navigate(item.path);
-              }}
-              style={{
-                color: colors.text,
-                fontSize: 20,
-                padding: "8px 14px",
-                cursor: "pointer",
-                borderBottom: `1px solid ${colors.borderDark}`,
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "#000088";
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "transparent";
-              }}
-            >
-              {item.label}
-            </div>
-          ))}
-          <div
-            style={{ borderTop: `1px solid ${colors.borderMid}`, margin: "2px 0" }}
-          />
-          <div
-            onClick={handleLogout}
-            style={{
-              color: "#cc6666",
-              fontSize: 20,
-              padding: "8px 14px",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                "#000088";
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                "transparent";
-            }}
-          >
-            LOG OUT
-          </div>
-        </div>
-      )}
 
       {/* ── DIALOGS ── */}
       {dialogPhase === "partial_cents" && pendingEntry && (
