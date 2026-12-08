@@ -6,6 +6,24 @@ import { PipBar } from "~/components/PipBar";
 import { EntryRow } from "~/components/EntryRow";
 import type { Entry, Budget, User } from "~/types/api";
 
+/** An entry created on this device that the server hasn't confirmed yet. */
+export interface UnsavedEntry {
+  entry: Entry;
+  status: "pending" | "failed";
+}
+
+const NO_UNSAVED: UnsavedEntry[] = [];
+
+/** Server rows, then this device's unsaved rows the server doesn't have yet. */
+function mergeUnsaved(serverEntries: Entry[], unsaved: UnsavedEntry[]) {
+  const serverIds = new Set(serverEntries.map((e) => e.id));
+  const extra = unsaved.filter((u) => !serverIds.has(u.entry.id));
+  return {
+    entries: extra.length ? [...serverEntries, ...extra.map((u) => u.entry)] : serverEntries,
+    statusById: new Map(extra.map((u) => [u.entry.id, u.status])),
+  };
+}
+
 // The home screen's header (spend, budget, days left, pip bar) and entry list.
 // HomeEntriesSkeleton is the <Suspense> fallback while entries stream in.
 
@@ -77,7 +95,7 @@ export function HomeEntriesSkeleton({
 // ── HomeEntriesSection ───────────────────────────────────────────────────────
 
 export function HomeEntriesSection({
-  entries,
+  entries: serverEntries,
   budget,
   user,
   localToday,
@@ -85,7 +103,14 @@ export function HomeEntriesSection({
   onSelect,
   onEditOpen,
   onDelete,
+  unsaved = NO_UNSAVED,
+  onRetry,
+  onDiscard,
 }: {
+  /** This device's entries the server hasn't confirmed. Keep it referentially stable. */
+  unsaved?: UnsavedEntry[];
+  onRetry?: (id: string) => void;
+  onDiscard?: (id: string) => void;
   entries: Entry[];
   budget: Budget;
   user: User;
@@ -96,6 +121,9 @@ export function HomeEntriesSection({
   onDelete: (entryId: string) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
+  const merged = useMemo(() => mergeUnsaved(serverEntries, unsaved), [serverEntries, unsaved]);
+  const { entries, statusById } = merged;
+  const rowCount = entries.length;
 
   // Clear selectedId when revalidation removes the entry
   useEffect(() => {
@@ -104,12 +132,12 @@ export function HomeEntriesSection({
     }
   }, [entries, selectedId, onSelect]);
 
-  // Auto-scroll entry list to bottom
+  // Auto-scroll entry list to bottom when rows are added or removed
   useEffect(() => {
     if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
-  }, [entries]);
+  }, [rowCount]);
 
   const todayDate = new Date(localToday + "T12:00:00");
   const daysLeft = getDaysLeft(todayDate, user.week_start_day);
@@ -208,8 +236,14 @@ export function HomeEntriesSection({
                   onSelect(selectedId === entry.id ? null : entry.id)
                 }
                 onEdit={() => onEditOpen(entry)}
-                onDelete={() => onDelete(entry.id)}
-                selectable
+                onDelete={() =>
+                  statusById.get(entry.id) === "failed"
+                    ? onDiscard?.(entry.id)
+                    : onDelete(entry.id)
+                }
+                status={statusById.get(entry.id)}
+                onRetry={() => onRetry?.(entry.id)}
+                selectable={statusById.get(entry.id) !== "pending"}
               />
             </Fragment>
           );
