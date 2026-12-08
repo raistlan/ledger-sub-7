@@ -54,6 +54,20 @@ export function weekLabelFor(todayIso: string, startDay: WeekStartDay | null): s
 }
 
 /**
+ * The loader's date (YYYY-MM-DD, from the localDate cookie) from the matched
+ * routes' loader data, or "" if no route returned one. Lets the server render
+ * the same date the browser will show.
+ */
+export function todayFromLoaderData(datas: unknown[]): string {
+  for (const data of [...datas].reverse()) {
+    if (typeof data !== "object" || data === null || !("today" in data)) continue;
+    const today = data.today;
+    if (typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today)) return today;
+  }
+  return "";
+}
+
+/**
  * The user's week_start_day from the matched routes' loader data (useMatches),
  * or null if no route loaded a user. Home, reports and settings load one, so
  * the status bar needs no request of its own.

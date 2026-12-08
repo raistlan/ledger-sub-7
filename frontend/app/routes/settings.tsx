@@ -5,7 +5,8 @@ import { WeekStartSelect } from "~/components/WeekStartSelect";
 import type { Route } from "./+types/settings";
 import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { W95Btn } from "~/components/W95Btn";
-import { ApiClient } from "~/lib/api.server";
+import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
+import { toISODate } from "~/utils/weeks";
 import type { User, Budget } from "~/types/api";
 export { SessionExpiredBoundary as ErrorBoundary } from "~/components/SessionExpiredBoundary";
 
@@ -14,12 +15,14 @@ export function meta() {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const api = new ApiClient(request.headers.get("Cookie") ?? "");
+  const cookie = request.headers.get("Cookie") ?? "";
+  const api = new ApiClient(cookie);
   const [user, budget] = await Promise.all([
     api.get<User>("/auth/me"),
     api.get<Budget>("/budget"),
   ]);
-  return { user, budget };
+  // today: for the status bar's server-rendered week label (root.tsx).
+  return { user, budget, today: toISODate(getLocalDateFromCookie(cookie)) };
 }
 
 export async function action({ request }: Route.ActionArgs) {

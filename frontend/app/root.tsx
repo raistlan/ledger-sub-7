@@ -16,7 +16,8 @@ import "./app.css";
 import "./styles/fonts.css";
 import { colors, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
 import { localDate } from "~/utils/localDate";
-import { toISODate, weekLabelFor, weekStartFromLoaderData } from "~/utils/weeks";
+import { toISODate, todayFromLoaderData, weekLabelFor, weekStartFromLoaderData } from "~/utils/weeks";
+import { useLastNonEmpty } from "~/hooks/useLastNonEmpty";
 import { useLocalToday } from "~/hooks/useLocalToday";
 
 export const links: Route.LinksFunction = () => [
@@ -32,10 +33,12 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  // Empty in the server render, the browser's week after hydration, starting
-  // on the user's week start day (from the page's loader data; blank without a user).
-  const weekStart = weekStartFromLoaderData(useMatches().map((m) => m.loaderData));
-  const weekLabel = weekLabelFor(useLocalToday(""), weekStart);
+  // The week starts on the user's week start day, and the server renders it
+  // with the loader's date (both from the page's loader data), so hydration
+  // shows the same label. It keeps the last label while a page has none.
+  const datas = useMatches().map((m) => m.loaderData);
+  const today = useLocalToday(todayFromLoaderData(datas));
+  const weekLabel = useLastNonEmpty(weekLabelFor(today, weekStartFromLoaderData(datas)));
 
   return (
     <html lang="en">
@@ -156,7 +159,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   textAlign: "center",
                 }}
               >
-                {weekLabel}
+                {weekLabel || "\u00a0" /* keep the box one line tall */}
               </div>
             </div>
           </div>

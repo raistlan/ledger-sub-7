@@ -1,4 +1,4 @@
-import { getWeekStart, getWeekEnd, getDaysLeft, toISODate, weekLabelFor, weekStartFromLoaderData } from "./weeks";
+import { getWeekStart, getWeekEnd, getDaysLeft, toISODate, weekLabelFor, weekStartFromLoaderData, todayFromLoaderData } from "./weeks";
 import type { WeekStartDay } from "~/types/api";
 
 /**
@@ -168,5 +168,16 @@ describe("weekStartFromLoaderData", () => {
     expect(weekStartFromLoaderData([])).toBeNull();
     expect(weekStartFromLoaderData([undefined, null, "x", { ok: true }])).toBeNull();
     expect(weekStartFromLoaderData([{ user: null }, { user: { week_start_day: 9 } }])).toBeNull();
+  });
+});
+
+describe("todayFromLoaderData", () => {
+  it("finds the loader's date (from the localDate cookie) in the matched routes' data", () => {
+    expect(todayFromLoaderData([undefined, { user: {}, today: "2026-12-09" }])).toBe("2026-12-09");
+  });
+
+  it("is empty when no route returned a valid date", () => {
+    expect(todayFromLoaderData([])).toBe("");
+    expect(todayFromLoaderData([undefined, { today: 5 }, { today: "not-a-date" }])).toBe("");
   });
 });
