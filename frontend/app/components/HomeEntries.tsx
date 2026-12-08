@@ -13,13 +13,18 @@ export interface UnsavedEntry {
 }
 
 const NO_UNSAVED: UnsavedEntry[] = [];
+const NONE_HIDDEN: ReadonlySet<string> = new Set();
 
-/** Server rows, then this device's unsaved rows the server doesn't have yet. */
-function mergeUnsaved(serverEntries: Entry[], unsaved: UnsavedEntry[]) {
+/**
+ * Server rows, minus those being deleted, then this device's unsaved rows the
+ * server doesn't have yet.
+ */
+function mergeUnsaved(serverEntries: Entry[], unsaved: UnsavedEntry[], hiddenIds: ReadonlySet<string>) {
   const serverIds = new Set(serverEntries.map((e) => e.id));
   const extra = unsaved.filter((u) => !serverIds.has(u.entry.id));
+  const shown = hiddenIds.size ? serverEntries.filter((e) => !hiddenIds.has(e.id)) : serverEntries;
   return {
-    entries: extra.length ? [...serverEntries, ...extra.map((u) => u.entry)] : serverEntries,
+    entries: extra.length ? [...shown, ...extra.map((u) => u.entry)] : shown,
     statusById: new Map(extra.map((u) => [u.entry.id, u.status])),
   };
 }
@@ -106,9 +111,12 @@ export function HomeEntriesSection({
   unsaved = NO_UNSAVED,
   onRetry,
   onDiscard,
+  hiddenIds = NONE_HIDDEN,
 }: {
   /** This device's entries the server hasn't confirmed. Keep it referentially stable. */
   unsaved?: UnsavedEntry[];
+  /** Server entries being deleted: left out of the list and the total. */
+  hiddenIds?: ReadonlySet<string>;
   onRetry?: (id: string) => void;
   onDiscard?: (id: string) => void;
   entries: Entry[];
@@ -121,7 +129,10 @@ export function HomeEntriesSection({
   onDelete: (entryId: string) => void;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const merged = useMemo(() => mergeUnsaved(serverEntries, unsaved), [serverEntries, unsaved]);
+  const merged = useMemo(
+    () => mergeUnsaved(serverEntries, unsaved, hiddenIds),
+    [serverEntries, unsaved, hiddenIds],
+  );
   const { entries, statusById } = merged;
   const rowCount = entries.length;
 

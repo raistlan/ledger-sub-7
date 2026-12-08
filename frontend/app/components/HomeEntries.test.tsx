@@ -133,3 +133,35 @@ describe("HomeEntriesSection: unsaved entries", () => {
     expect(handlers.onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe("HomeEntriesSection: rows being deleted", () => {
+  function renderHidden(entries: Entry[], hiddenIds: Set<string>, selectedId: string | null = null) {
+    const onSelect = jest.fn();
+    render(
+      <HomeEntriesSection
+        entries={entries}
+        budget={budget}
+        user={user}
+        localToday={TODAY}
+        selectedId={selectedId}
+        hiddenIds={hiddenIds}
+        onSelect={onSelect}
+        onEditOpen={jest.fn()}
+        onDelete={jest.fn()}
+      />,
+    );
+    return { onSelect };
+  }
+
+  it("leaves hidden entries out of the list and the total", () => {
+    renderHidden([entry("e1", 10, "expense", "lunch"), entry("e2", 5, "expense", "tea")], new Set(["e2"]));
+    expect(screen.getByText("lunch")).toBeTruthy();
+    expect(screen.queryByText("tea")).toBeNull();
+    expect(screen.getByText("10%")).toBeTruthy();
+  });
+
+  it("clears the selection of an entry that was hidden", () => {
+    const { onSelect } = renderHidden([entry("e1", 10, "expense")], new Set(["e1"]), "e1");
+    expect(onSelect).toHaveBeenCalledWith(null);
+  });
+});
