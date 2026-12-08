@@ -1,7 +1,7 @@
 # Refactor: split `routes/home.tsx` into hooks and components
 
 Date: 2026-12-07
-Status: **proposed**, awaiting the owner's review
+Status: **implemented** (approved by the owner 2026-12-07); the manual check in the browser is still to do
 
 ## Problem statement
 
@@ -153,3 +153,44 @@ little over, the last step moves the `<Suspense>`/`<Await>` block into
   - kebab navigation and logout;
   - SSR first load shows the skeleton, then the entries.
 - One commit per step; no behaviour changes.
+
+## Results (2026-12-07)
+
+| Step | Commits | `home.tsx` lines | `route-length` over 300 | `no-hex-color` in `home.tsx` |
+|---|---|---|---|---|
+| before | | 878 | 578 | 8 |
+| 1 `useCalculatorEntry` | `e419a2d` | 758 | 458 | 8 |
+| 2 `HomeEntries` | `040a901`, `403f8fe` | 526 | 226 | 7 |
+| 3 `Calculator` | `a039655`, `789bcaa` | 370 | 70 | 3 |
+| 4 `KebabMenu` | `731cb62`, `327800f` | **285** | **0** | **0** |
+
+The pre-commit hook lowered both baselines on each commit. The fallback step
+(moving `<Suspense>`/`<Await>`) wasn't needed.
+
+- **Tests:**
+  - `useCalculatorEntry`: 20 characterization tests;
+  - `HomeEntries`: 7;
+  - `Calculator`: 6;
+  - `KebabMenu`: 4;
+  - a palette check in `win95.test.ts`.
+
+  Frontend total: 133. `npm test`, `typecheck`, `build` and `npm run lint` pass.
+- **Palette:** `colors.danger`, `dangerMuted`, `screen`, `keyAccent` and
+  `keyAccentText` (the same values as the literals they replace). The menu
+  hover's `#000088` was already `colors.titleBar`.
+- **Changes from the plan:**
+  - Step 1 moved ~120 lines, not ~150: building the `FormData` stayed in the
+    route's `onCommit`, as the plan's key decision says.
+  - The kebab button and menu now render next to each other. Both are
+    absolutely positioned with their own z-index, so nothing moves on screen.
+  - CLAUDE.md "Calculator Input" now points at `hooks/useCalculatorEntry.ts`.
+- **Found, kept as is (no behaviour changes in this refactor):**
+  - **SAVE MEMO skips the partial-cents dialog.** It commits a result like
+    1.234 unrounded, where `=` asks first. A test pins this, so a fix will
+    show up as a deliberate test change.
+  - The `#cc4444`, `#cc6666` and `#080808` literals elsewhere (`login.tsx`,
+    `W95Dialog.tsx`, `EntryRow.tsx`, `EditEntryDialog.tsx`, `settings.tsx`,
+    `root.tsx`, `$.tsx`, `SessionExpiredBoundary.tsx`) can now switch to the
+    new palette names. Each switch lowers the `no-hex-color` baseline.
+- **Not done:** the manual check in `npm run dev`. It needs a Google sign-in
+  in a browser, so the owner has to do it.
