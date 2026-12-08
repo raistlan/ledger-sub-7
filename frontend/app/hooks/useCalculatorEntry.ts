@@ -49,6 +49,29 @@ export function useCalculatorEntry({
     setPendingEntry(null);
   }
 
+  /**
+   * A finished result, from = or SAVE MEMO: a negative result or one with more
+   * than 2 decimals opens its dialog first; anything else is committed.
+   */
+  function submitResult(result: number, memo: string) {
+    const snapshot: PendingEntry = { amount: result, type: entryType, memo, date: localToday };
+
+    if (result < 0) {
+      setPendingEntry(snapshot);
+      setDialogPhase("negative");
+      return;
+    }
+
+    const rounded = Math.round(result * 100) / 100;
+    if (Math.abs(result - rounded) > 0.0001) {
+      setPendingEntry(snapshot);
+      setDialogPhase("partial_cents");
+      return;
+    }
+
+    commitEntry({ ...snapshot, amount: rounded });
+  }
+
   function handleKey(key: string) {
     if (showMemo) return;
     if (isSubmitting) return;
@@ -77,27 +100,7 @@ export function useCalculatorEntry({
         return;
       }
 
-      const snapshot: PendingEntry = {
-        amount: result,
-        type: entryType,
-        memo: "",
-        date: localToday,
-      };
-
-      if (result < 0) {
-        setPendingEntry(snapshot);
-        setDialogPhase("negative");
-        return;
-      }
-
-      const rounded = Math.round(result * 100) / 100;
-      if (Math.abs(result - rounded) > 0.0001) {
-        setPendingEntry({ ...snapshot, amount: result });
-        setDialogPhase("partial_cents");
-        return;
-      }
-
-      commitEntry({ ...snapshot, amount: rounded });
+      submitResult(result, "");
       return;
     }
 
@@ -113,9 +116,7 @@ export function useCalculatorEntry({
 
   function saveMemo() {
     const result = evalExpression(pendingExpr);
-    if (result !== null && result > 0) {
-      commitEntry({ amount: result, type: entryType, memo: memoText, date: localToday });
-    }
+    if (result !== null && result > 0) submitResult(result, memoText);
   }
 
   function cancelMemo() {

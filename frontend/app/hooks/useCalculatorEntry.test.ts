@@ -164,11 +164,31 @@ describe("useCalculatorEntry: memo", () => {
     expect(calc().display).toBe("");
   });
 
-  it("save commits more than 2 decimals unrounded (no partial-cents dialog on this path)", () => {
+  it("save with more than 2 decimals opens the partial-cents dialog, keeping the memo", () => {
     const { press, calc, commits } = setup();
     press("1", ".", "2", "3", "4", "MEMO");
+    act(() => calc().setMemoText("lunch"));
     act(() => calc().saveMemo());
-    expect(commits[0].amount).toBeCloseTo(1.234);
+    expect(commits).toEqual([]);
+    expect(calc().dialogPhase).toBe("partial_cents");
+    expect(calc().pendingEntry?.memo).toBe("lunch");
+
+    act(() => calc().roundUp());
+    expect(commits).toEqual([{ amount: 1.24, type: "expense", memo: "lunch", date: TODAY }]);
+    expect(calc().showMemo).toBe(false);
+    expect(calc().memoText).toBe("");
+  });
+
+  it("cancelling that dialog returns to the memo, unchanged", () => {
+    const { press, calc, commits } = setup();
+    press("1", ".", "2", "3", "4", "MEMO");
+    act(() => calc().setMemoText("lunch"));
+    act(() => calc().saveMemo());
+    act(() => calc().cancelDialog());
+    expect(calc().dialogPhase).toBe("none");
+    expect(calc().showMemo).toBe(true);
+    expect(calc().memoText).toBe("lunch");
+    expect(commits).toEqual([]);
   });
 
   it("cancel closes the memo and clears it, keeping the display", () => {
