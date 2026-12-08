@@ -1,4 +1,4 @@
-import { getWeekStart, getWeekEnd, getDaysLeft, toISODate, weekLabelFor } from "./weeks";
+import { getWeekStart, getWeekEnd, getDaysLeft, toISODate, weekLabelFor, weekStartFromLoaderData } from "./weeks";
 import type { WeekStartDay } from "~/types/api";
 
 /**
@@ -140,13 +140,33 @@ describe("getDaysLeft", () => {
 });
 
 describe("weekLabelFor", () => {
-  it("labels the week by its Sunday start, from a YYYY-MM-DD date", () => {
-    expect(weekLabelFor("2026-12-09")).toBe("WK OF DEC 06"); // a Wednesday
-    expect(weekLabelFor("2026-12-06")).toBe("WK OF DEC 06"); // the Sunday itself
-    expect(weekLabelFor("2027-01-02")).toBe("WK OF DEC 27"); // across a year
+  it("labels the week by its start day, from a YYYY-MM-DD date", () => {
+    expect(weekLabelFor("2026-12-09", 0)).toBe("WK OF DEC 06"); // a Wednesday
+    expect(weekLabelFor("2026-12-06", 0)).toBe("WK OF DEC 06"); // the Sunday itself
+    expect(weekLabelFor("2027-01-02", 0)).toBe("WK OF DEC 27"); // across a year
   });
 
-  it("is empty when the date isn't known yet (server render)", () => {
-    expect(weekLabelFor("")).toBe("");
+  it("respects the user's week start day", () => {
+    expect(weekLabelFor("2026-12-09", 1)).toBe("WK OF DEC 07"); // Monday start
+    expect(weekLabelFor("2026-12-06", 1)).toBe("WK OF NOV 30"); // a Sunday ends a Monday week
+    expect(weekLabelFor("2026-12-09", 6)).toBe("WK OF DEC 05"); // Saturday start
+  });
+
+  it("is empty when the date or the week start isn't known (server render, no user)", () => {
+    expect(weekLabelFor("", 0)).toBe("");
+    expect(weekLabelFor("2026-12-09", null)).toBe("");
+  });
+});
+
+describe("weekStartFromLoaderData", () => {
+  it("finds the user's week_start_day in the matched routes' loader data", () => {
+    expect(weekStartFromLoaderData([undefined, { user: { week_start_day: 1 }, budget: {} }])).toBe(1);
+    expect(weekStartFromLoaderData([{ user: { week_start_day: 0 } }])).toBe(0);
+  });
+
+  it("is null when no route loaded a user (login, 404, a loader that threw)", () => {
+    expect(weekStartFromLoaderData([])).toBeNull();
+    expect(weekStartFromLoaderData([undefined, null, "x", { ok: true }])).toBeNull();
+    expect(weekStartFromLoaderData([{ user: null }, { user: { week_start_day: 9 } }])).toBeNull();
   });
 });

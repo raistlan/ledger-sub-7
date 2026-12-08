@@ -8,6 +8,7 @@ import {
   Scripts,
   ScrollRestoration,
   useLocation,
+  useMatches,
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -15,7 +16,7 @@ import "./app.css";
 import "./styles/fonts.css";
 import { colors, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
 import { localDate } from "~/utils/localDate";
-import { toISODate, weekLabelFor } from "~/utils/weeks";
+import { toISODate, weekLabelFor, weekStartFromLoaderData } from "~/utils/weeks";
 import { useLocalToday } from "~/hooks/useLocalToday";
 
 export const links: Route.LinksFunction = () => [
@@ -31,8 +32,10 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  // Empty in the server render, the browser's week after hydration.
-  const weekLabel = weekLabelFor(useLocalToday(""));
+  // Empty in the server render, the browser's week after hydration, starting
+  // on the user's week start day (from the page's loader data; blank without a user).
+  const weekStart = weekStartFromLoaderData(useMatches().map((m) => m.loaderData));
+  const weekLabel = weekLabelFor(useLocalToday(""), weekStart);
 
   return (
     <html lang="en">
