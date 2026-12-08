@@ -15,6 +15,7 @@ import { useDeleteEntry } from "~/hooks/useDeleteEntry";
 import { Calculator } from "~/components/Calculator";
 import { KebabMenu } from "~/components/KebabMenu";
 import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
+import { applyPendingEdit } from "~/utils/pendingEdit";
 import { buildLoginRedirect } from "~/utils/redirects";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
 import { useLocalToday } from "~/hooks/useLocalToday";
@@ -145,7 +146,8 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   // Selection state
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Edit entry dialog
+  // Edit entry dialog. A saved edit is drawn over the list until the server's
+  // list replaces it (utils/pendingEdit.ts).
   const editDialog = useEditEntryDialog();
 
   // Kebab menu
@@ -198,7 +200,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
         <Await resolve={entriesDeferred}>
           {(entries: Entry[]) => (
             <HomeEntriesSection
-              entries={entries}
+              entries={applyPendingEdit(entries, editDialog.pendingEdit)}
               budget={budget}
               user={user}
               localToday={localToday}
