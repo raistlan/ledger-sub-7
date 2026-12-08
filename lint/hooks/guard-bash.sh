@@ -7,7 +7,9 @@
 #       L7_BASELINE_GROW and L7_SKIP_INFRA_TESTS.
 # ask:  a command that names a protected check/hook/setting file AND looks like
 #       it writes (redirect, sed -i, rm, mv, cp, git checkout/restore, a script).
-#       Reads (cat, grep, git log) pass.
+#       Reads (cat, grep, git log) pass, and so does running a check
+#       (node lint/run.mjs, scripts/infra-test.sh, node --test) next to an
+#       unrelated edit.
 #
 # This blocks shortcuts, not a determined adversary: it matches text, it does not
 # parse shell. Tests: lint/tests/hooks.test.mjs
@@ -82,9 +84,21 @@ OWNER="This is owner-only. Fix the code instead; if you are blocked, stop and as
   decide deny "L7_BASELINE_GROW and L7_SKIP_INFRA_TESTS are for the owner only. $OWNER"
 
 PROTECTED='(lint/(rules|rule-tests|lib|hooks|tests)/|lint/run\.mjs|sgconfig\.yml|\.githooks/|\.claude/settings[^[:space:]]*\.json|scripts/infra-test\.sh)'
-if [[ $cmd =~ $PROTECTED ]]; then
+# Running a check is not changing it: drop invocations of the check entry
+# points, when they are the command word (optionally after VAR=value, `bash `
+# or `./`), before looking for protected paths. The same path as an argument
+# or a redirect target (cp x scripts/infra-test.sh, > lint/run.mjs) still counts.
+scan="$cmd"
+RUN_CHECK='(^|[;&|(]|\\n)[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:];&|]*[[:space:]]+)*(bash[[:space:]]+|\./)?(node[[:space:]]+lint/run\.mjs|scripts/infra-test\.sh|node[[:space:]]+--test[[:space:]]+[^;&|]*)'
+for ((i = 0; i < 20; i++)); do
+  [[ $scan =~ $RUN_CHECK ]] || break
+  # Quoted replacement: under bash 5.2 an unquoted & in it expands to the match.
+  scan="${scan/"${BASH_REMATCH[0]}"/"${BASH_REMATCH[1]} RUNCHECK"}"
+done
+
+if [[ $scan =~ $PROTECTED ]]; then
   # Harmless redirects should not count as writes.
-  stripped="${cmd//2>&1/}"
+  stripped="${scan//2>&1/}"
   stripped="${stripped//>\/dev\/null/}"
   WRITES='(>|(^|[^[:alnum:]_])(tee|rm|mv|cp|chmod|truncate|dd|install|ln|perl|python3?|ruby)([[:space:]]|$)|sed[[:space:]]+([^|]*[[:space:]])?-i|node[[:space:]]+-e|git[[:space:]]+(checkout|restore|rm|mv|apply|stash|reset))'
   [[ $stripped =~ $WRITES ]] &&

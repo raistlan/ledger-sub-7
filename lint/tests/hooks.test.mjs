@@ -64,6 +64,23 @@ test("guard-bash lets reads of protected files through", () => {
   assert.equal(bash("npm run lint:test").decision, null);
 });
 
+test("guard-bash lets a command run a check next to an unrelated edit", () => {
+  assert.equal(bash("cd .. && node lint/run.mjs --files a.ts && python3 x.py").decision, null);
+  assert.equal(bash("python3 - <<'EOF'\np='routes/home.tsx'\nopen(p,'w').write(s)\nEOF\nnode lint/run.mjs --files x 2>&1 | grep -E \"^\\S+:[0-9]+\"").decision, null);
+  assert.equal(bash("L7_X=1 scripts/infra-test.sh; sed -i s/a/b/ backend/x.py").decision, null);
+  assert.equal(bash("./scripts/infra-test.sh >/dev/null 2>&1; echo x > out.txt").decision, null);
+  assert.equal(bash("node --test '.githooks/lib/*.test.mjs'; echo x > y").decision, null);
+  assert.equal(bash("node --test lint/tests/hooks.test.mjs & rm -f tmp.txt").decision, null);
+});
+
+test("guard-bash still asks when a check's own file is the target", () => {
+  assert.equal(bash("echo x > scripts/infra-test.sh").decision, "ask");
+  assert.equal(bash("cp evil.sh scripts/infra-test.sh").decision, "ask");
+  assert.equal(bash("node lint/run.mjs; sed -i s/a/b/ lint/rules/x.yml").decision, "ask");
+  assert.equal(bash("sed -i s/a/b/ lint/run.mjs && node lint/run.mjs").decision, "ask");
+  assert.equal(bash("node lint/run.mjs && echo '{}' > .claude/settings.json").decision, "ask");
+});
+
 test("guard-bash ignores what a commit message says", () => {
   assert.equal(bash('git commit -m "seed lint/baseline.json with 35 violations"').decision, null);
   assert.equal(bash("git commit -m 'fix -n flag handling'").decision, null);
