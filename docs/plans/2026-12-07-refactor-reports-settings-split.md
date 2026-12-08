@@ -1,7 +1,7 @@
 # Refactor: split `routes/reports.tsx` and `routes/settings.tsx`
 
 Date: 2026-12-07
-Status: **approved** by the owner 2026-12-07, in progress
+Status: **implemented** 2026-12-07; the owner's manual check in the browser is still to do
 
 ## Problem statement
 
@@ -105,3 +105,28 @@ both `route-length` baseline entries at 0.
     and entries as before;
   - settings: save the budget and the week start, log out;
   - both back buttons return home.
+
+## Results (2026-12-07)
+
+| Step | Commit | `reports.tsx` | `settings.tsx` |
+|---|---|---|---|
+| before | | 372 | 314 |
+| palette names for step 4's colors | `141f7d1` | | |
+| 1 `utils/reportRange.ts` | `540a8be` | 327 | |
+| 2 `TitleBar` | `25ad93b` | 296 | 283 |
+| 3 `RangeSelector` | `7601280` | **196** | |
+| 4 `WeekStartSelect` | `d4bb6ac` | | **193** |
+
+Both `route-length` baseline entries reached 0 at step 2. No route in the
+frontend is over 300 lines now.
+
+- **Tests:** 21 new, written before each move. `reportRange`: 8
+  characterization tests. `TitleBar`: 2. `RangeSelector`: 4.
+  `WeekStartSelect`: 3. Frontend total: 153. `npm test`, `typecheck`, `build`
+  and `npm run lint` pass.
+- **Changes from the plan:**
+  - `TitleBar`'s test mocks `useNavigate`, not a memory router.
+  - `WeekStartSelect` also takes the WEEK STARTS ON label and the hidden
+    `week_start_day` input, so the form still posts the same field.
+  - The routes drop `useNavigate`, `raisedBorder`, `W95Btn` and the
+    `WeekStartDay` type, imports that only the moved code used.
