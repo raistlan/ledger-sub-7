@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
 import { TitleBar } from "~/components/TitleBar";
+import { RangeSelector } from "~/components/RangeSelector";
 import type { Route } from "./+types/reports";
 import { colors, font, sunkenBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { getWeekStart, getWeekEnd, toISODate } from "~/utils/weeks";
 import { ReportEntryRow } from "~/components/EntryRow";
-import { W95Btn } from "~/components/W95Btn";
 import { hasExplicitRange, buildSummaryPath } from "~/utils/reportParams";
 import { computeRange, type Range } from "~/utils/reportRange";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
@@ -64,7 +64,6 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
   // useFetcher for range changes prevents out-of-order response race
   const fetcher = useFetcher<typeof loader>();
   const [range, setRange] = useState<Range>("THIS WEEK");
-  const [showMoreDropdown, setShowMoreDropdown] = useState(false);
 
   const activeSummary = fetcher.data?.summary ?? summary;
   const localToday = useLocalToday(today);
@@ -72,7 +71,6 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
 
   function handleRangeChange(newRange: Range) {
     setRange(newRange);
-    setShowMoreDropdown(false);
     const { start, end, groupBy } = computeRange(
       newRange,
       todayDate,
@@ -82,13 +80,6 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
     if (groupBy) path += `&group_by=${groupBy}`;
     fetcher.load(path);
   }
-
-  const ranges: Range[] = [
-    "THIS WEEK",
-    "LAST WEEK",
-    "THIS MONTH",
-    "LAST MONTH",
-  ];
 
   const periodLabel = `${activeSummary.start} – ${activeSummary.end}`;
   const hasData = activeSummary.weeks || activeSummary.entries;
@@ -108,98 +99,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
     >
       <TitleBar title="REPORTS" />
 
-      {/* Range Selector */}
-      <div
-        style={{
-          padding: "10px 10px 8px",
-          borderBottom: `1px solid ${colors.borderDark}`,
-          flexShrink: 0,
-          position: "relative",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            gap: 9,
-            overflowX: "auto",
-            paddingBottom: 2,
-            justifyContent: "space-evenly",
-          }}
-        >
-          {ranges.map((r) => (
-            <W95Btn
-              key={r}
-              active={range === r}
-              onClick={() => handleRangeChange(r)}
-              style={{
-                fontSize: 15,
-                padding: "5px 10px",
-                whiteSpace: "nowrap",
-                flex: 1,
-              }}
-            >
-              {r}
-            </W95Btn>
-          ))}
-          <W95Btn
-            active={showMoreDropdown}
-            onClick={() => setShowMoreDropdown((d) => !d)}
-            style={{ fontSize: 15, padding: "5px 10px", flex: 1 }}
-          >
-            MORE...
-          </W95Btn>
-        </div>
-
-        {showMoreDropdown && (
-          <div
-            style={{
-              position: "absolute",
-              top: "100%",
-              right: 10,
-              backgroundColor: colors.surface,
-              borderStyle: "solid",
-              borderWidth: 2,
-              borderTopColor: colors.borderLight,
-              borderLeftColor: colors.borderLight,
-              borderBottomColor: colors.borderDark,
-              borderRightColor: colors.borderDark,
-              zIndex: 200,
-              minWidth: 200,
-            }}
-          >
-            <div
-              onClick={() => handleRangeChange("THIS YEAR")}
-              style={{
-                color: colors.text,
-                fontSize: 18,
-                padding: "8px 12px",
-                cursor: "pointer",
-                borderBottom: `1px solid ${colors.borderDark}`,
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  colors.titleBar;
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "transparent";
-              }}
-            >
-              THIS YEAR
-            </div>
-            <div
-              style={{
-                color: colors.textDim,
-                fontSize: 18,
-                padding: "8px 12px",
-                cursor: "default",
-              }}
-            >
-              CUSTOM RANGE (SOON)
-            </div>
-          </div>
-        )}
-      </div>
+      <RangeSelector range={range} onChange={handleRangeChange} />
 
       {/* Summary Block */}
       <div
