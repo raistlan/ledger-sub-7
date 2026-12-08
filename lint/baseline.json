@@ -8,7 +8,7 @@
     "frontend/app/components/W95Dialog.tsx": 1,
     "frontend/app/root.tsx": 2,
     "frontend/app/routes/$.tsx": 1,
-    "frontend/app/routes/home.tsx": 8,
+    "frontend/app/routes/home.tsx": 7,
     "frontend/app/routes/login.tsx": 2,
     "frontend/app/routes/reports.tsx": 2,
     "frontend/app/routes/settings.tsx": 8
@@ -21,7 +21,7 @@
     "backend": 23
   },
   "route-length": {
-    "frontend/app/routes/home.tsx": 458,
+    "frontend/app/routes/home.tsx": 226,
     "frontend/app/routes/reports.tsx": 72,
     "frontend/app/routes/settings.tsx": 14
   }
