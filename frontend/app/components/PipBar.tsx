@@ -23,7 +23,7 @@ export const PipBar = memo(function PipBar({ percentage, overBudget }: PipBarPro
         const isFilled = i < filledCount;
         let bgColor: string;
         if (!isFilled) {
-          bgColor = "#1a1a1a";
+          bgColor = colors.pipEmpty;
         } else if (isOverBudget) {
           bgColor = getOverBudgetPipColor(i, Math.max(0, percentage - 100));
         } else {
@@ -41,8 +41,8 @@ export const PipBar = memo(function PipBar({ percentage, overBudget }: PipBarPro
               borderWidth: 1,
               borderTopColor: isFilled ? "rgba(255,255,255,0.15)" : colors.borderDark,
               borderLeftColor: isFilled ? "rgba(255,255,255,0.15)" : colors.borderDark,
-              borderBottomColor: isFilled ? "rgba(0,0,0,0.4)" : "#111",
-              borderRightColor: isFilled ? "rgba(0,0,0,0.4)" : "#111",
+              borderBottomColor: isFilled ? "rgba(0,0,0,0.4)" : colors.pipEmptyShadow,
+              borderRightColor: isFilled ? "rgba(0,0,0,0.4)" : colors.pipEmptyShadow,
             }}
           />
         );

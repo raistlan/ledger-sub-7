@@ -241,12 +241,12 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
                     setDropdownOpen(false);
                   }}
                   style={{
-                    color: idx === weekStart ? "#aaccff" : colors.text,
+                    color: idx === weekStart ? colors.selectedText : colors.text,
                     fontSize: 20,
                     padding: "8px 12px",
                     cursor: "pointer",
                     backgroundColor:
-                      idx === weekStart ? "#1a1a2e" : "transparent",
+                      idx === weekStart ? colors.selectedBg : "transparent",
                     borderBottom: `1px solid ${colors.borderDark}`,
                   }}
                   onMouseEnter={(e) => {
@@ -255,7 +255,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                      idx === weekStart ? "#1a1a2e" : "transparent";
+                      idx === weekStart ? colors.selectedBg : "transparent";
                   }}
                 >
                   {day.toUpperCase()}
@@ -281,8 +281,8 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           }
           style={{
             ...raisedBorder(false),
-            backgroundColor: "#1a0000",
-            color: "#cc5555",
+            backgroundColor: colors.dangerBg,
+            color: colors.dangerMuted,
             fontFamily: font,
             fontSize: 20,
             padding: "8px 16px",

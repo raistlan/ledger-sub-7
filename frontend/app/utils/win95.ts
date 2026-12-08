@@ -17,6 +17,13 @@ export const colors = {
   titleBarText: "#ffffff",
   danger: "#cc4444",
   dangerMuted: "#cc5555", // destructive actions: DEL, LOG OUT, destructive buttons
+  dangerBg: "#1a0000", // destructive button background
+  dangerBgPressed: "#2a0000",
+  surfaceDisabled: "#161616", // disabled button background
+  pipEmpty: "#1a1a1a", // an unfilled pip in the pip bar
+  pipEmptyShadow: "#111111", // its dark bottom and right edges
+  selectedText: "#aaccff", // the selected item in a dropdown list
+  selectedBg: "#1a1a2e",
   screen: "#080808", // calculator display and text inputs
   keyAccent: "#000066", // the calculator's = key
   keyAccentText: "#88aaff",

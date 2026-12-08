@@ -1,9 +1,4 @@
 {
-  "no-hex-color": {
-    "frontend/app/components/PipBar.tsx": 3,
-    "frontend/app/components/W95Btn.tsx": 4,
-    "frontend/app/routes/settings.tsx": 5
-  },
   "no-server-today": {
     "frontend/app/lib/api.server.ts": 1
   },
