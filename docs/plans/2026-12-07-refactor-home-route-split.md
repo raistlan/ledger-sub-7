@@ -1,7 +1,7 @@
 # Refactor: split `routes/home.tsx` into hooks and components
 
 Date: 2026-12-07
-Status: **implemented** (approved by the owner 2026-12-07); the manual check in the browser is still to do
+Status: **shipped** 2026-12-07 (approved, checked in the browser and deployed by the owner)
 
 ## Problem statement
 
@@ -191,5 +191,4 @@ The pre-commit hook lowered both baselines on each commit. The fallback step
   - **15 hex literals elsewhere matched a palette entry** and now use its name
     (`63bdc0b`). Colors with no palette name yet stay baselined
     (`settings.tsx`, `W95Btn.tsx`, `PipBar.tsx`).
-- **Not done:** the manual check in `npm run dev`. It needs a Google sign-in
-  in a browser, so the owner has to do it.
+- **Manual check:** done by the owner in the browser (including SAVE MEMO on 1.234 opening the rounding dialog), then the frontend was deployed.
