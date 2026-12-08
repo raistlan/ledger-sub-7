@@ -1,7 +1,7 @@
 # Refactor: split `routes/reports.tsx` and `routes/settings.tsx`
 
 Date: 2026-12-07
-Status: **proposed**, awaiting the owner's review
+Status: **approved** by the owner 2026-12-07, in progress
 
 ## Problem statement
 
@@ -61,7 +61,7 @@ Same method as the `home.tsx` split:
 
    After this step `reports.tsx` is ~210 lines.
 
-4. **Optional: `components/WeekStartSelect.tsx`**, from `settings.tsx`
+4. **`components/WeekStartSelect.tsx`** (unblocked: its colors are now `colors.selectedText` / `selectedBg`, `141f7d1`), from `settings.tsx`
    (~80 lines): the WEEK STARTS ON dropdown. It isn't needed for the limit. It
    uses two colors with no palette name (`#aaccff` and `#1a1a2e`, the selected
    day), so it waits until those are named. A component file starts with no

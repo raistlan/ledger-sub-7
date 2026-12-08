@@ -3,7 +3,7 @@
     "frontend/app/lib/api.server.ts": 1
   },
   "route-length": {
-    "frontend/app/routes/reports.tsx": 72,
+    "frontend/app/routes/reports.tsx": 27,
     "frontend/app/routes/settings.tsx": 14
   }
 }
