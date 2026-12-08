@@ -10,6 +10,8 @@ Owner decisions so far (2026-12-07):
 - The unsent count goes in the status bar's `READY` box, not the header line.
   The status bar is desktop-only, so on mobile the `ERR` rows are the only
   signal. That's accepted (2026-12-08).
+- No tombstones for cross-device deletes for now (2026-12-08): too rare to be
+  worth a migration. If it happens, the entry is deleted again.
 
 ## Problem statement
 
@@ -357,7 +359,9 @@ once, when the queue is empty.
   the entry on desktop. The phone retries: the row is gone, so `ON CONFLICT`
   finds nothing and the insert **resurrects it**. With a persisted queue, the
   retry can come a day later.
-  **Fix:** a `deleted_entry_ids (id, user_id, deleted_at)` tombstone table
+  **Not fixing for now** (owner, 2026-12-08: too rare). It needs a lost reply
+  *and* a delete on another device before the resend. If it shows up in
+  practice, the fix is a `deleted_entry_ids (id, user_id, deleted_at)` tombstone table
   (one migration). `DELETE` writes to it. A create whose id is in the table
   returns `410 Gone`, which the outbox treats like a rejection and ejects.
   Tombstones older than, say, 30 days can be pruned. Edits are already safe: a
@@ -405,5 +409,4 @@ once, when the queue is empty.
 
 ## Open questions for the owner
 
-1. Should the tombstone table for cross-device deletes go into this feature, or
-   follow it?
+None.
