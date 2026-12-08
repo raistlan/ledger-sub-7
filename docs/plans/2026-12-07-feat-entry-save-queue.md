@@ -1,9 +1,11 @@
 # Feature: queue entry saves so a slow connection never blocks the keypad
 
 Date: 2026-12-07
-Status: **draft**. Options 1 and 3 prototyped and measured (see Measurements); waiting on the owner to pick one.
+Status: **approved: Option 3** (owner, 2026-12-08). Built in PR #6. Option 1 was
+prototyped in PR #5 for comparison and not taken.
 
-Owner decisions so far (2026-12-07):
+Owner decisions (2026-12-07 / 08):
+- **Option 3**, the persisted outbox, chosen over Option 1 after the measurements.
 - Phone is a Pixel (Android). **No service worker**: Option 4 is out.
 - Pending and failed entries count toward the header total.
 - A save the server rejects (`4xx`) is **ejected** from the list, not kept as `ERR`.
@@ -337,12 +339,16 @@ once, when the queue is empty.
 4. **`hooks/useEntryOutbox.ts`**: the drain loop, timeout, backoff, 401 stop,
    revalidate when empty, and `localStorage` sync. Tests use a mocked `fetch`
    and fake timers. The network is the boundary here, not the database.
-5. **`useCalculatorEntry`**: remove the `isSubmitting` gate from
-   `handleKey` / `commitEntry`, and update its tests.
+5. **`useCalculatorEntry`**: no change after all. Its `isSubmitting` gate only
+   tracks navigations, and new entries no longer navigate: only delete and
+   logout do. So the gate never holds up a new entry.
 6. **`HomeEntries` / `EntryRow`**: merge the outbox rows in, the
-   `···` / `ERR` states, RETRY, and the `UNSENT` header suffix. Behaviour tests.
-7. **`routes/home.tsx`**: wire the outbox in, remove the `create` intent from
-   the action, add `shouldRevalidate`. The route must stay under the
+   `···` / `ERR` states, RETRY, and `N UNSENT` in the status bar's `READY` box
+   (`root.tsx`). Behaviour tests.
+7. **`routes/home.tsx`**: wire the outbox in, and remove the `create` intent
+   from the action. No `shouldRevalidate` is needed: the outbox sends with a
+   plain `fetch`, which doesn't trigger React Router's revalidation, and
+   revalidates once itself when the queue settles. The route stays under the
    `route-length` lint limit.
 8. **Docs**: in `docs/PLANNING.md`, add ADR-015 "Queued entry creation",
    which narrows ADR-003 to edits and deletes, and update ADR-013's offline
@@ -377,22 +383,19 @@ once, when the queue is empty.
 
 - `backend/app/routers/entries.py`
 - `backend/tests/test_entries.py`
-- `backend/app/models.py` + `backend/alembic/versions/<new>_deleted_entry_ids.py` (tombstones)
 - `frontend/app/root.tsx` (`READY` → `N UNSENT`)
 - `frontend/app/routes.ts`
 - `frontend/app/routes/entries.create.ts` (new) + `.test.ts`
-- `frontend/app/utils/outbox.ts` (new) + `outbox.test.ts`
+- `frontend/app/utils/outbox.ts` (new) + `outbox.test.ts` (the queue types live here)
 - `frontend/app/hooks/useEntryOutbox.ts` (new) + `useEntryOutbox.test.ts`
-- `frontend/app/hooks/useCalculatorEntry.ts` + `useCalculatorEntry.test.ts`
-- `frontend/app/components/HomeEntries.tsx` + `HomeEntries.test.tsx`
-- `frontend/app/components/EntryRow.tsx` + `EntryRow.test.tsx` (new)
+- `frontend/app/components/HomeEntries.tsx` + `HomeEntries.test.tsx` (also covers `EntryRow`'s new states)
+- `frontend/app/components/EntryRow.tsx`
 - `frontend/app/routes/home.tsx`
-- `frontend/app/types/api.ts` (`OutboxEntry`, `OutboxStatus`)
-- `docs/PLANNING.md`
+- `docs/PLANNING.md` (ADR-015)
 
 ## Acceptance criteria
 
-- [ ] `POST /entries` with a client `id` is idempotent: replaying it returns the
+- [x] `POST /entries` with a client `id` is idempotent: replaying it returns the
       same row, and a duplicate is never created. Another user's id → 409.
       `scripts/infra-test.sh` passes.
 - [ ] On Slow 3G (two-way link proxy), you can enter 5 records back to
@@ -404,8 +407,10 @@ once, when the queue is empty.
 - [ ] A 401 during a drain keeps the queue. After logging in again, it drains.
 - [ ] With a normal connection, nothing looks different from today, apart from
       a brief `···` in place of the day label.
-- [x] Before and after numbers measured and recorded (see Measurements).
-- [ ] `npm test`, `npm run typecheck` and `npm run lint` pass.
+- [x] Before and after numbers measured and recorded (see Measurements). The
+      unchecked items above passed in the benchmark against the prototype.
+      They're left for the owner to check in the browser on the final build.
+- [x] `npm test`, `npm run typecheck` and `npm run lint` pass.
 
 ## Open questions for the owner
 
