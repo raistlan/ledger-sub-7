@@ -19,6 +19,7 @@ import { localDate } from "~/utils/localDate";
 import { toISODate, todayFromLoaderData, weekLabelFor, weekStartFromLoaderData } from "~/utils/weeks";
 import { useLastNonEmpty } from "~/hooks/useLastNonEmpty";
 import { useLocalToday } from "~/hooks/useLocalToday";
+import { useUnsentCount } from "~/hooks/useEntryOutbox";
 
 export const links: Route.LinksFunction = () => [
   {
@@ -38,6 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // shows the same label. It keeps the last label while a page has none.
   const datas = useMatches().map((m) => m.loaderData);
   const today = useLocalToday(todayFromLoaderData(datas));
+  const unsent = useUnsentCount();
   const weekLabel = useLastNonEmpty(weekLabelFor(today, weekStartFromLoaderData(datas)));
 
   return (
@@ -146,7 +148,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   fontSize: 14,
                 }}
               >
-                READY
+                {unsent > 0 ? (
+                  <span style={{ color: colors.danger }}>{unsent} UNSENT</span>
+                ) : (
+                  "READY"
+                )}
               </div>
               <div
                 style={{
