@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
 from sqlalchemy import select, func
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -15,6 +16,9 @@ from app.modules.amounts import validate_amount
 
 
 class EntryCreate(BaseModel):
+    # Optional client-generated id: a retried create with the same id returns
+    # the existing row instead of inserting a duplicate.
+    id: uuid.UUID | None = None
     amount: Decimal
     type: Literal["expense", "credit"]
     date: datetime.date
@@ -105,16 +109,36 @@ async def create_entry(
     # Resolve budget_id server-side — NEVER accept from client
     budget_id = await _get_user_budget_id(db, current_user.id)
 
-    entry = Entry(
-        user_id=current_user.id,
-        budget_id=budget_id,
-        amount=body.amount,
-        type=body.type,
-        memo=body.memo,
-        date=body.date,
+    if body.id is None:
+        entry = Entry(
+            user_id=current_user.id,
+            budget_id=budget_id,
+            amount=body.amount,
+            type=body.type,
+            memo=body.memo,
+            date=body.date,
+        )
+        db.add(entry)
+        await db.commit()
+        return {"data": entry_to_dict(entry)}
+
+    await db.execute(
+        insert(Entry)
+        .values(
+            id=body.id,
+            user_id=current_user.id,
+            budget_id=budget_id,
+            amount=body.amount,
+            type=body.type,
+            memo=body.memo,
+            date=body.date,
+        )
+        .on_conflict_do_nothing(index_elements=[Entry.id])
     )
-    db.add(entry)
     await db.commit()
+    entry = (await db.execute(select(Entry).where(Entry.id == body.id))).scalar_one()
+    if entry.user_id != current_user.id:
+        raise HTTPException(status_code=409, detail="Entry id already in use")
     return {"data": entry_to_dict(entry)}
 
 

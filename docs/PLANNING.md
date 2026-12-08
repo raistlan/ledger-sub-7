@@ -61,6 +61,8 @@ A personal budget tracking app with weekly budget cycles. Accessible via web bro
 
 **Rationale:** Offline sync adds significant complexity (IndexedDB, conflict resolution). Revisit if it becomes a pain point.
 
+**Narrowed by ADR-015:** new entries are queued on the device. Edits and deletes stay online-only.
+
 ### ADR-004: Single Weekly Budget Value (Future-Proofed)
 
 **Decision:** Single editable budget value, but architect for future budget history support.
@@ -178,6 +180,29 @@ def get_week_end(d: date, start_day: int = 0) -> date:
 **CI:**
 - Run tests before merge (can set up later)
 
+### ADR-015: Queued Entry Creation
+
+**Decision:** New entries go into a queue in `localStorage` (one per user) and
+are sent one at a time, in order, through the `entries/create` resource route.
+The keypad never waits for a save. Each entry gets its id on the device, and
+`POST /entries` is idempotent on that id, so any resend is safe.
+
+**Rationale:** On a weak phone connection, the keypad was locked for 1.5–4.5 s
+per entry, and a failed save replaced the screen and lost the entry. A
+prototype comparison (`docs/plans/2026-12-07-feat-entry-save-queue.md`) chose
+this over parallel per-entry fetchers, which reordered entries and still lost
+them when the signal dropped or the app was killed.
+
+**Details:**
+- Retries: 10 s timeout, then backoff of 2 s and 5 s. After that the entry is
+  `failed` until RETRY, or until the browser reports it's back online.
+- A `4xx` ejects the entry. A `401` stops sending and keeps the queue for after
+  login.
+- One tab sends at a time (Web Lock). Other tabs follow along through the
+  `storage` event.
+- Known gap, accepted: if a save's reply is lost and the entry is deleted on
+  another device before the resend, the resend brings it back.
+
 ### ADR-013: PWA Configuration
 
 **App Identity:**
@@ -189,11 +214,10 @@ def get_week_end(d: date, start_day: int = 0) -> date:
 - Cache static assets (JS, CSS, images) for fast loads
 - API requests always go to network (online-only for v1)
 
-**Offline Behavior (Future):**
-- Queue entries locally when offline
-- Show clear visual indicator when entries are pending sync
-- Display loading/error states during sync
-- Make it obvious if data hasn't synced yet
+**Offline Behavior:**
+- New entries are queued locally and sent when possible (ADR-015)
+- A pending entry shows `···` in place of its day; a failed one shows `ERR`, with RETRY / DEL
+- No service worker: the queue sends only while the app is open
 
 **Install Prompt:**
 - Use browser's default "Add to Home Screen" behavior

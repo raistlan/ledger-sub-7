@@ -1,4 +1,4 @@
-import { useState, Suspense } from "react";
+import { useState, useMemo, Suspense } from "react";
 import { useNavigation, useNavigate, useSubmit, redirect } from "react-router";
 import { Await } from "react-router";
 import type { Route } from "./+types/home";
@@ -10,6 +10,7 @@ import {
 } from "~/components/W95Dialog";
 import { EditEntryDialog } from "~/components/EditEntryDialog";
 import { HomeEntriesSection, HomeEntriesSkeleton } from "~/components/HomeEntries";
+import { useEntryOutbox, toUnsaved } from "~/hooks/useEntryOutbox";
 import { Calculator } from "~/components/Calculator";
 import { KebabMenu } from "~/components/KebabMenu";
 import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
@@ -63,20 +64,6 @@ export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
   const intent = formData.get("intent");
   if (typeof intent !== "string") return { ok: false };
-
-  if (intent === "create") {
-    const rawAmount = formData.get("amount");
-    if (typeof rawAmount !== "string") return { ok: false };
-    const amount = parseFloat(rawAmount);
-    if (isNaN(amount)) return { ok: false };
-    await api.post("/entries", {
-      amount,
-      type: formData.get("type"),
-      memo: formData.get("memo") || null,
-      date: formData.get("date"),
-    });
-    return { ok: true };
-  }
 
   if (intent === "delete") {
     const entryId = formData.get("entryId");
@@ -143,16 +130,20 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   } = useCalculatorEntry({
     localToday,
     isSubmitting,
-    onCommit: (entry) => {
-      const form = new FormData();
-      form.set("intent", "create");
-      form.set("amount", String(Math.abs(entry.amount)));
-      form.set("type", entry.type);
-      form.set("memo", entry.memo);
-      form.set("date", entry.date);
-      submit(form, { method: "post" });
-    },
+    onCommit: (entry) =>
+      entryOutbox.add({
+        id: crypto.randomUUID(),
+        budget_id: budget.id,
+        amount: Math.abs(entry.amount),
+        type: entry.type,
+        memo: entry.memo || null,
+        date: entry.date,
+      }),
   });
+
+  // New entries wait in a persisted queue until saved (hooks/useEntryOutbox.ts).
+  const entryOutbox = useEntryOutbox(user.id, entriesDeferred);
+  const unsaved = useMemo(() => toUnsaved(entryOutbox.queue), [entryOutbox.queue]);
 
   // Selection state
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -220,6 +211,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
                 editDialog.open(entry);
                 openEdit();
               }}
+              unsaved={unsaved}
+              onRetry={entryOutbox.retry}
+              onDiscard={entryOutbox.discard}
               onDelete={(entryId) => {
                 const form = new FormData();
                 form.set("intent", "delete");

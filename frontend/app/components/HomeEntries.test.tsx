@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { HomeEntriesSection, HomeEntriesSkeleton } from "./HomeEntries";
+import { HomeEntriesSection, HomeEntriesSkeleton, type UnsavedEntry } from "./HomeEntries";
 import type { Budget, Entry, User } from "~/types/api";
 
 const budget: Budget = { id: "b1", name: "Weekly", weekly_amount: 100 };
@@ -77,5 +77,59 @@ describe("HomeEntriesSection", () => {
   it("clears a selection whose entry is gone", () => {
     const handlers = renderSection([entry("e1", 5, "expense")], "gone");
     expect(handlers.onSelect).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("HomeEntriesSection: unsaved entries", () => {
+  function renderUnsaved(entries: Entry[], unsaved: UnsavedEntry[], selectedId: string | null = null) {
+    const handlers = {
+      onSelect: jest.fn(),
+      onEditOpen: jest.fn(),
+      onDelete: jest.fn(),
+      onRetry: jest.fn(),
+      onDiscard: jest.fn(),
+    };
+    render(
+      <HomeEntriesSection
+        entries={entries}
+        budget={budget}
+        user={user}
+        localToday={TODAY}
+        selectedId={selectedId}
+        unsaved={unsaved}
+        {...handlers}
+      />,
+    );
+    return handlers;
+  }
+
+  it("lists a pending entry with ··· in place of its day, and counts it in the total", () => {
+    renderUnsaved([entry("e1", 10, "expense")], [{ entry: entry("p1", 5, "expense", "tea"), status: "pending" }]);
+    expect(screen.getByText("tea")).toBeTruthy();
+    expect(screen.getByText("···")).toBeTruthy();
+    expect(screen.getByText(/\$15\.00/)).toBeTruthy();
+  });
+
+  it("shows an entry once when the server already has it", () => {
+    renderUnsaved([entry("e1", 10, "expense", "lunch")], [{ entry: entry("e1", 10, "expense", "lunch"), status: "pending" }]);
+    expect(screen.getAllByText("lunch")).toHaveLength(1);
+    expect(screen.queryByText("···")).toBeNull();
+  });
+
+  it("marks a failed entry ERR; selected, it offers RETRY, and DEL discards it", () => {
+    const handlers = renderUnsaved([], [{ entry: entry("f1", 5, "expense"), status: "failed" }], "f1");
+    expect(screen.getByText("ERR")).toBeTruthy();
+    expect(screen.queryByText("EDIT")).toBeNull();
+    fireEvent.click(screen.getByText("RETRY"));
+    expect(handlers.onRetry).toHaveBeenCalledWith("f1");
+    fireEvent.click(screen.getByText("DEL"));
+    expect(handlers.onDiscard).toHaveBeenCalledWith("f1");
+    expect(handlers.onDelete).not.toHaveBeenCalled();
+  });
+
+  it("doesn't let a pending entry be selected", () => {
+    const handlers = renderUnsaved([], [{ entry: entry("p1", 5, "expense", "tea"), status: "pending" }]);
+    fireEvent.click(screen.getByText("tea"));
+    expect(handlers.onSelect).not.toHaveBeenCalled();
   });
 });

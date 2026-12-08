@@ -10,6 +10,9 @@ interface EntryRowProps {
   onEdit?: () => void;
   onDelete?: () => void;
   selectable?: boolean;
+  /** Not saved yet: "pending" while queued or in flight, "failed" when it needs a retry. */
+  status?: "pending" | "failed";
+  onRetry?: () => void;
 }
 
 export function EntryRow({
@@ -19,8 +22,11 @@ export function EntryRow({
   onEdit,
   onDelete,
   selectable = false,
+  status,
+  onRetry,
 }: EntryRowProps) {
   const isCredit = entry.type === "credit";
+  const failed = status === "failed";
 
   return (
     <div
@@ -53,6 +59,20 @@ export function EntryRow({
           flexShrink: 0,
         }}
       >
+        {failed && (
+          <span
+            style={{
+              ...raisedBorder(),
+              color: colors.danger,
+              fontSize: 13,
+              padding: "1px 4px",
+              marginRight: 8,
+              verticalAlign: "middle",
+            }}
+          >
+            ERR
+          </span>
+        )}
         {isCredit && (
           <span
             style={{
@@ -80,7 +100,7 @@ export function EntryRow({
       {/* Date (hidden when selected) */}
       {!selected && (
         <div style={{ color: colors.textDim, fontSize: 16, flexShrink: 0 }}>
-          {entry.dateLabel}
+          {status ? "···" : entry.dateLabel}
         </div>
       )}
 
@@ -90,9 +110,15 @@ export function EntryRow({
           style={{ display: "flex", gap: 6, flexShrink: 0 }}
           onClick={(e) => e.stopPropagation()}
         >
-          <W95Btn style={{ fontSize: 15, padding: "4px 8px" }} onClick={onEdit}>
-            EDIT
-          </W95Btn>
+          {failed ? (
+            <W95Btn style={{ fontSize: 15, padding: "4px 8px" }} onClick={onRetry}>
+              RETRY
+            </W95Btn>
+          ) : (
+            <W95Btn style={{ fontSize: 15, padding: "4px 8px" }} onClick={onEdit}>
+              EDIT
+            </W95Btn>
+          )}
           <W95Btn
             style={{ fontSize: 15, padding: "4px 8px", color: colors.dangerMuted }}
             onClick={onDelete}
