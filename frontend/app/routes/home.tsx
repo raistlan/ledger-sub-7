@@ -10,6 +10,8 @@ import {
 } from "~/components/W95Dialog";
 import { EditEntryDialog } from "~/components/EditEntryDialog";
 import { HomeEntriesSection, HomeEntriesSkeleton } from "~/components/HomeEntries";
+import { CreateTracker } from "~/components/CreateTracker";
+import { useParallelCreates } from "~/hooks/useParallelCreates";
 import { Calculator } from "~/components/Calculator";
 import { KebabMenu } from "~/components/KebabMenu";
 import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
@@ -68,13 +70,21 @@ export async function action({ request }: Route.ActionArgs) {
     const rawAmount = formData.get("amount");
     if (typeof rawAmount !== "string") return { ok: false };
     const amount = parseFloat(rawAmount);
-    if (isNaN(amount)) return { ok: false };
-    await api.post("/entries", {
-      amount,
-      type: formData.get("type"),
-      memo: formData.get("memo") || null,
-      date: formData.get("date"),
-    });
+    if (isNaN(amount)) return { ok: false, eject: true };
+    try {
+      await api.post("/entries", {
+        id: formData.get("id") || undefined,
+        amount,
+        type: formData.get("type"),
+        memo: formData.get("memo") || null,
+        date: formData.get("date"),
+      });
+    } catch (e) {
+      if (e instanceof Response && e.status === 401) throw e;
+      // 4xx: the server rejected this entry, retrying won't help: eject it.
+      const eject = e instanceof Response && e.status >= 400 && e.status < 500;
+      return { ok: false, eject };
+    }
     return { ok: true };
   }
 
@@ -143,16 +153,11 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   } = useCalculatorEntry({
     localToday,
     isSubmitting,
-    onCommit: (entry) => {
-      const form = new FormData();
-      form.set("intent", "create");
-      form.set("amount", String(Math.abs(entry.amount)));
-      form.set("type", entry.type);
-      form.set("memo", entry.memo);
-      form.set("date", entry.date);
-      submit(form, { method: "post" });
-    },
+    onCommit: (entry) => creates.add(entry),
   });
+
+  // New entries go out in parallel, one fetcher each (hooks/useParallelCreates.ts).
+  const creates = useParallelCreates(budget.id);
 
   // Selection state
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -220,6 +225,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
                 editDialog.open(entry);
                 openEdit();
               }}
+              unsaved={creates.unsaved}
+              onRetry={creates.retry}
+              onDiscard={creates.discard}
               onDelete={(entryId) => {
                 const form = new FormData();
                 form.set("intent", "delete");
@@ -230,6 +238,10 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           )}
         </Await>
       </Suspense>
+
+      {creates.outgoing.map((x) => (
+        <CreateTracker key={x.entry.id} id={x.entry.id} onOutcome={creates.setOutcome} />
+      ))}
 
       {/* ── KEBAB MENU (always visible, overlaid on header) ── */}
       <KebabMenu
