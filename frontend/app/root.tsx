@@ -52,7 +52,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
-        <meta name="theme-color" content={colors.bg} />
+        <meta name="theme-color" content={colors.surface} />
         <Meta />
         <Links />
       </head>
@@ -62,7 +62,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="desktop-bg" aria-hidden="true" />
 
           {/* Win95 application window */}
-          <div className="app-panel" style={{ backgroundColor: colors.bg }}>
+          <div className="app-panel" style={{ backgroundColor: colors.surface }}>
             {/* Title bar — desktop only */}
             <div
               className="desktop-chrome"
