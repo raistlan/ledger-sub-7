@@ -1,4 +1,5 @@
 import {
+  colors,
   lerp,
   getNormalPipColor,
   getOverBudgetPipColor,
@@ -137,5 +138,13 @@ describe("getOverBudgetPipColor", () => {
     const leftR = getOverBudgetPipColor(0, 50).match(/\d+/g)!.map(Number)[0];
     const rightR = getOverBudgetPipColor(19, 50).match(/\d+/g)!.map(Number)[0];
     expect(leftR).toBeGreaterThan(rightR);
+  });
+});
+
+describe("colors", () => {
+  it("every palette entry is a #rrggbb hex value", () => {
+    for (const [name, value] of Object.entries(colors)) {
+      expect([name, value]).toEqual([name, expect.stringMatching(/^#[0-9a-f]{6}$/)]);
+    }
   });
 });

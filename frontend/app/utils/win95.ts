@@ -15,6 +15,7 @@ export const colors = {
   titleBar: "#000088",
   titleBarBright: "#0000aa",
   titleBarText: "#ffffff",
+  danger: "#cc4444",
 };
 
 export const font = "'VT323', 'Courier New', monospace";
