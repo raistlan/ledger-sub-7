@@ -178,7 +178,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
           ◄
         </button>
         <span
-          style={{ color: "#ffffff", fontSize: 24, letterSpacing: "0.06em" }}
+          style={{ color: colors.titleBarText, fontSize: 24, letterSpacing: "0.06em" }}
         >
           REPORTS
         </span>
@@ -254,7 +254,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
               }}
               onMouseEnter={(e) => {
                 (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  "#000088";
+                  colors.titleBar;
               }}
               onMouseLeave={(e) => {
                 (e.currentTarget as HTMLDivElement).style.backgroundColor =

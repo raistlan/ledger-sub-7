@@ -159,7 +159,7 @@ export function NegativeResultDialog({ amount, onCancel, onMakePositive, onAddAs
         <div style={{ color: colors.textMuted, fontSize: 18, marginBottom: 8 }}>
           Result is negative.
         </div>
-        <div style={{ color: "#cc4444", fontSize: 34, letterSpacing: "0.04em" }}>
+        <div style={{ color: colors.danger, fontSize: 34, letterSpacing: "0.04em" }}>
           -${fmt(Math.abs(amount))}
         </div>
       </DialogBox>

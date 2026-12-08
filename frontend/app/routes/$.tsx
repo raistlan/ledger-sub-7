@@ -20,7 +20,7 @@ export default function NotFound() {
         boxSizing: "border-box",
       }}
     >
-      <div style={{ fontSize: 48, marginBottom: 16, color: "#cc4444" }}>
+      <div style={{ fontSize: 48, marginBottom: 16, color: colors.danger }}>
         404 NOT FOUND
       </div>
       <div style={{ fontSize: 20, color: colors.textMuted, textAlign: "center" }}>

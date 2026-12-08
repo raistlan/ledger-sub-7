@@ -106,7 +106,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           ◄
         </button>
         <span
-          style={{ color: "#ffffff", fontSize: 24, letterSpacing: "0.06em" }}
+          style={{ color: colors.titleBarText, fontSize: 24, letterSpacing: "0.06em" }}
         >
           SETTINGS
         </span>
@@ -159,7 +159,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
               step="0.01"
               style={{
                 ...sunkenBorder,
-                backgroundColor: "#080808",
+                backgroundColor: colors.screen,
                 color: colors.text,
                 fontFamily: font,
                 fontSize: 26,
@@ -251,7 +251,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
                   }}
                   onMouseEnter={(e) => {
                     (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                      "#000088";
+                      colors.titleBar;
                   }}
                   onMouseLeave={(e) => {
                     (e.currentTarget as HTMLDivElement).style.backgroundColor =

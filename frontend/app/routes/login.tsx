@@ -70,11 +70,11 @@ export default function LoginPage({ loaderData }: Route.ComponentProps) {
       {error && (
         <div
           style={{
-            color: "#cc4444",
+            color: colors.danger,
             fontSize: 16,
             marginBottom: 16,
             padding: "8px 16px",
-            border: `1px solid #cc4444`,
+            border: `1px solid ${colors.danger}`,
           }}
         >
           {error === "oauth_failed"

@@ -32,7 +32,7 @@ export function SessionExpiredBoundary() {
           boxSizing: "border-box",
         }}
       >
-        <div style={{ fontSize: 48, marginBottom: 16, color: "#cc4444" }}>
+        <div style={{ fontSize: 48, marginBottom: 16, color: colors.danger }}>
           ERROR 401
         </div>
         <div

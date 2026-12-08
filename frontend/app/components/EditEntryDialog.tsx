@@ -66,7 +66,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
           onKeyDown={(e) => e.key === "Enter" && handleSave()}
           style={{
             ...sunkenBorder,
-            backgroundColor: "#080808",
+            backgroundColor: colors.screen,
             color: colors.text,
             fontFamily: font,
             fontSize: 22,
@@ -89,7 +89,7 @@ export function EditEntryDialog({ entry, onCancel, onSave }: EditEntryDialogProp
           placeholder="optional..."
           style={{
             ...sunkenBorder,
-            backgroundColor: "#080808",
+            backgroundColor: colors.screen,
             color: colors.text,
             fontFamily: font,
             fontSize: 22,

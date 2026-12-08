@@ -84,7 +84,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 />
                 <span
                   style={{
-                    color: "#ffffff",
+                    color: colors.titleBarText,
                     fontFamily: font,
                     fontSize: 18,
                     letterSpacing: "0.06em",
@@ -229,7 +229,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         boxSizing: "border-box",
       }}
     >
-      <div style={{ fontSize: 48, marginBottom: 16, color: "#cc4444" }}>
+      <div style={{ fontSize: 48, marginBottom: 16, color: colors.danger }}>
         {message}
       </div>
       <div style={{ fontSize: 20, color: colors.textMuted, textAlign: "center" }}>

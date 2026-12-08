@@ -94,7 +94,7 @@ export function EntryRow({
             EDIT
           </W95Btn>
           <W95Btn
-            style={{ fontSize: 15, padding: "4px 8px", color: "#cc6666" }}
+            style={{ fontSize: 15, padding: "4px 8px", color: colors.dangerMuted }}
             onClick={onDelete}
           >
             DEL

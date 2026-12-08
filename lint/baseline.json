@@ -1,16 +1,8 @@
 {
   "no-hex-color": {
-    "frontend/app/components/EditEntryDialog.tsx": 2,
-    "frontend/app/components/EntryRow.tsx": 1,
     "frontend/app/components/PipBar.tsx": 3,
-    "frontend/app/components/SessionExpiredBoundary.tsx": 1,
     "frontend/app/components/W95Btn.tsx": 4,
-    "frontend/app/components/W95Dialog.tsx": 1,
-    "frontend/app/root.tsx": 2,
-    "frontend/app/routes/$.tsx": 1,
-    "frontend/app/routes/login.tsx": 2,
-    "frontend/app/routes/reports.tsx": 2,
-    "frontend/app/routes/settings.tsx": 8
+    "frontend/app/routes/settings.tsx": 5
   },
   "no-server-today": {
     "frontend/app/lib/api.server.ts": 1,
