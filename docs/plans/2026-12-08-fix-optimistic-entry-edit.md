@@ -1,7 +1,7 @@
 # Fix: an edited entry shows its new values at once
 
 Date: 2026-12-08
-Status: **proposed**
+Status: **approved** (owner, 2026-12-08)
 
 ## Problem statement
 
