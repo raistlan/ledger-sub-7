@@ -34,14 +34,25 @@ def _auth_cookie(user_id: uuid.UUID) -> dict:
     return {"access_token": token}
 
 
+def _as(client, cookies: dict):
+    """The client with exactly these cookies, for the next request.
+
+    httpx deprecates per-request cookies=; this sets them on the client
+    instead, clearing any left from an earlier request or user.
+    """
+    client.cookies.clear()
+    for name, value in cookies.items():
+        client.cookies.set(name, value)
+    return client
+
+
 @pytest.mark.asyncio
 async def test_reports_end_before_start_rejected(client: AsyncClient, db_session: AsyncSession):
     """end < start must return 400 before computing (end - start).days."""
     user, _ = await _create_user_with_budget(db_session)
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2026-03-10", "end": "2026-03-01"},
-        cookies=_auth_cookie(user.id),
     )
     assert resp.status_code == 400
     assert "end must be" in resp.json()["error"]["message"].lower()
@@ -51,10 +62,9 @@ async def test_reports_end_before_start_rejected(client: AsyncClient, db_session
 async def test_reports_range_too_large_rejected(client: AsyncClient, db_session: AsyncSession):
     """Date ranges exceeding MAX_DATE_RANGE_DAYS must return 400."""
     user, _ = await _create_user_with_budget(db_session)
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2024-01-01", "end": "2026-03-10"},  # > 400 days
-        cookies=_auth_cookie(user.id),
     )
     assert resp.status_code == 400
 
@@ -63,10 +73,9 @@ async def test_reports_range_too_large_rejected(client: AsyncClient, db_session:
 async def test_reports_invalid_group_by_rejected(client: AsyncClient, db_session: AsyncSession):
     """group_by values other than 'week' must be rejected with 422."""
     user, _ = await _create_user_with_budget(db_session)
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2026-03-01", "end": "2026-03-07", "group_by": "month"},
-        cookies=_auth_cookie(user.id),
     )
     assert resp.status_code == 400  # custom validation_handler in main.py converts 422 → 400
 
@@ -81,10 +90,9 @@ async def test_reports_summary_flat(client: AsyncClient, db_session: AsyncSessio
     db_session.add_all([e1, e2])
     await db_session.commit()
 
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2026-03-01", "end": "2026-03-07"},
-        cookies=_auth_cookie(user.id),
     )
     assert resp.status_code == 200
     data = resp.json()["data"]
@@ -105,10 +113,9 @@ async def test_reports_summary_group_by_week(client: AsyncClient, db_session: As
     db_session.add_all([e1, e2])
     await db_session.commit()
 
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2026-03-01", "end": "2026-03-07", "group_by": "week"},
-        cookies=_auth_cookie(user.id),
     )
     assert resp.status_code == 200
     data = resp.json()["data"]
@@ -131,10 +138,9 @@ async def test_reports_only_own_entries(client: AsyncClient, db_session: AsyncSe
     db_session.add_all([e1, e2])
     await db_session.commit()
 
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user1.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2026-03-01", "end": "2026-03-07"},
-        cookies=_auth_cookie(user1.id),
     )
     assert resp.status_code == 200
     data = resp.json()["data"]
@@ -146,10 +152,9 @@ async def test_reports_empty_range(client: AsyncClient, db_session: AsyncSession
     """Reports with no entries in range return zeros."""
     user, _ = await _create_user_with_budget(db_session)
 
-    resp = await client.get(
+    resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
         params={"start": "2026-01-01", "end": "2026-01-31"},
-        cookies=_auth_cookie(user.id),
     )
     assert resp.status_code == 200
     data = resp.json()["data"]

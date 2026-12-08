@@ -41,6 +41,18 @@ def _auth_cookies_with_csrf(user_id: uuid.UUID) -> dict:
     return {**_auth_cookie(user_id), "csrf_token": _CSRF_TOKEN}
 
 
+def _as(client, cookies: dict):
+    """The client with exactly these cookies, for the next request.
+
+    httpx deprecates per-request cookies=; this sets them on the client
+    instead, clearing any left from an earlier request or user.
+    """
+    client.cookies.clear()
+    for name, value in cookies.items():
+        client.cookies.set(name, value)
+    return client
+
+
 def _csrf_header() -> dict:
     return {"X-CSRF-Token": _CSRF_TOKEN}
 
@@ -51,7 +63,7 @@ async def test_create_entry_resolves_budget_server_side(client: AsyncClient, db_
     user, budget = await _create_user_with_budget(db_session)
     fake_budget_id = str(uuid.uuid4())
 
-    resp = await client.post(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).post(
         "/api/v1/entries",
         json={
             "amount": 10.00,
@@ -59,7 +71,6 @@ async def test_create_entry_resolves_budget_server_side(client: AsyncClient, db_
             "date": "2026-03-01",
             "budget_id": fake_budget_id,  # should be IGNORED
         },
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 200
@@ -70,10 +81,9 @@ async def test_create_entry_resolves_budget_server_side(client: AsyncClient, db_
 @pytest.mark.asyncio
 async def test_create_entry_negative_amount_rejected(client: AsyncClient, db_session: AsyncSession):
     user, _ = await _create_user_with_budget(db_session)
-    resp = await client.post(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).post(
         "/api/v1/entries",
         json={"amount": -5.00, "type": "expense", "date": "2026-03-01"},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 400
@@ -82,10 +92,9 @@ async def test_create_entry_negative_amount_rejected(client: AsyncClient, db_ses
 @pytest.mark.asyncio
 async def test_create_entry_zero_amount_rejected(client: AsyncClient, db_session: AsyncSession):
     user, _ = await _create_user_with_budget(db_session)
-    resp = await client.post(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).post(
         "/api/v1/entries",
         json={"amount": 0, "type": "expense", "date": "2026-03-01"},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 400
@@ -109,9 +118,8 @@ async def test_delete_entry_ownership(client: AsyncClient, db_session: AsyncSess
     await db_session.commit()
 
     # User2 tries to delete user1's entry
-    resp = await client.delete(
+    resp = await _as(client, _auth_cookies_with_csrf(user2.id)).delete(
         f"/api/v1/entries/{entry.id}",
-        cookies=_auth_cookies_with_csrf(user2.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 404
@@ -128,7 +136,7 @@ async def test_list_entries_only_own(client: AsyncClient, db_session: AsyncSessi
     db_session.add_all([e1, e2])
     await db_session.commit()
 
-    resp = await client.get("/api/v1/entries", cookies=_auth_cookie(user1.id))
+    resp = await _as(client, _auth_cookie(user1.id)).get("/api/v1/entries")
     assert resp.status_code == 200
     ids = [e["id"] for e in resp.json()["data"]]
     assert str(e1.id) in ids
@@ -138,10 +146,9 @@ async def test_list_entries_only_own(client: AsyncClient, db_session: AsyncSessi
 @pytest.mark.asyncio
 async def test_entry_invalid_type_rejected(client: AsyncClient, db_session: AsyncSession):
     user, _ = await _create_user_with_budget(db_session)
-    resp = await client.post(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).post(
         "/api/v1/entries",
         json={"amount": 10, "type": "invalid_type", "date": "2026-03-01"},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 400
@@ -161,10 +168,9 @@ async def test_update_entry(client: AsyncClient, db_session: AsyncSession):
     db_session.add(entry)
     await db_session.commit()
 
-    resp = await client.put(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).put(
         f"/api/v1/entries/{entry.id}",
         json={"amount": 25.00, "type": "credit"},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 200
@@ -189,10 +195,9 @@ async def test_update_entry_ownership(client: AsyncClient, db_session: AsyncSess
     db_session.add(entry)
     await db_session.commit()
 
-    resp = await client.put(
+    resp = await _as(client, _auth_cookies_with_csrf(user2.id)).put(
         f"/api/v1/entries/{entry.id}",
         json={"amount": 1.00},
-        cookies=_auth_cookies_with_csrf(user2.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 404
@@ -212,10 +217,9 @@ async def test_update_entry_negative_amount_rejected(client: AsyncClient, db_ses
     db_session.add(entry)
     await db_session.commit()
 
-    resp = await client.put(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).put(
         f"/api/v1/entries/{entry.id}",
         json={"amount": -5.00},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code in (400, 422)
@@ -236,10 +240,9 @@ async def test_update_entry_memo_change(client: AsyncClient, db_session: AsyncSe
     db_session.add(entry)
     await db_session.commit()
 
-    resp = await client.put(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).put(
         f"/api/v1/entries/{entry.id}",
         json={"memo": "new memo"},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 200
@@ -261,10 +264,9 @@ async def test_update_entry_memo_clear(client: AsyncClient, db_session: AsyncSes
     db_session.add(entry)
     await db_session.commit()
 
-    resp = await client.put(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).put(
         f"/api/v1/entries/{entry.id}",
         json={"memo": ""},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 200
@@ -286,10 +288,9 @@ async def test_update_entry_omitting_memo_preserves_it(client: AsyncClient, db_s
     db_session.add(entry)
     await db_session.commit()
 
-    resp = await client.put(
+    resp = await _as(client, _auth_cookies_with_csrf(user.id)).put(
         f"/api/v1/entries/{entry.id}",
         json={"amount": 20.00},
-        cookies=_auth_cookies_with_csrf(user.id),
         headers=_csrf_header(),
     )
     assert resp.status_code == 200

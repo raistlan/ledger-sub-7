@@ -7,9 +7,6 @@
   "no-server-today": {
     "frontend/app/lib/api.server.ts": 1
   },
-  "pytest-warnings": {
-    "backend": 23
-  },
   "route-length": {
     "frontend/app/routes/reports.tsx": 72,
     "frontend/app/routes/settings.tsx": 14
