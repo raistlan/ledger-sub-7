@@ -11,11 +11,10 @@ body {
   margin: 0;
   padding: 0;
   color-scheme: dark;
-  /* The document itself never scrolls: only regions inside the shell do (entry
-     list, reports, settings). This keeps the header in view on mobile even if
-     the shell's height ever disagrees with the visible viewport. */
+  /* Exactly the visible page, so the document has nothing to scroll. Don't add
+     overflow: hidden here: on Android it disables pull-to-refresh, the only way
+     to reload the installed PWA. .app-outer clips instead. */
   height: 100%;
-  overflow: hidden;
 }
 
 /* ── Layout shell ────────────────────────────────────────────── */
@@ -40,6 +39,10 @@ body {
   justify-content: center;
   position: relative;
   box-sizing: border-box;
+  /* Only regions inside the shell scroll (entry list, reports, settings). If
+     the shell's content ever outgrows it, it is clipped here rather than
+     making the whole page scroll and the header slide away. */
+  overflow: hidden;
 }
 
 /* Desktop ambient grid — hidden on mobile */
