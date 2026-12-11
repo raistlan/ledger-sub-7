@@ -16,7 +16,6 @@ body {
      the shell's height ever disagrees with the visible viewport. */
   height: 100%;
   overflow: hidden;
-  overscroll-behavior: none;
 }
 
 /* ── Layout shell ────────────────────────────────────────────── */
