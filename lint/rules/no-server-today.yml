@@ -5,8 +5,9 @@ message: new Date() for "today" in code that can run on the server
 note: |
   Fix: render code, loaders and *.server.ts also run during SSR, where the clock
   and timezone are the server's, not the user's. In components use the
-  useLocalToday hook; in loaders read the session date cookie. Inside useEffect
-  (browser only) new Date() is fine. new Date(value) is fine anywhere.
+  useLocalToday hook; in loaders read the session date cookie. The browser's
+  clock is read in one place, publishBrowserDate (utils/localDate.ts).
+  new Date(value) is fine when value is a known date, not the current time.
 files:
   - frontend/app/**/*.ts
   - frontend/app/**/*.tsx
@@ -14,9 +15,6 @@ ignores:
   - "**/*.test.ts"
   - "**/*.test.tsx"
 rule:
-  pattern: new Date()
-  not:
-    inside:
-      stopBy: end
-      kind: call_expression
-      has: { field: function, regex: "^(useEffect|useLayoutEffect)$" }
+  any:
+    - pattern: new Date()
+    - pattern: new Date(Date.now())

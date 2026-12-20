@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   isRouteErrorResponse,
   Links,
@@ -15,8 +14,8 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import "./styles/fonts.css";
 import { colors, font, raisedBorder, sunkenBorder, crtOverlay } from "~/utils/win95";
-import { localDate } from "~/utils/localDate";
-import { toISODate, todayFromLoaderData, weekLabelFor, weekStartFromLoaderData } from "~/utils/weeks";
+import { publishBrowserDate } from "~/utils/localDate";
+import { todayFromLoaderData, weekLabelFor, weekStartFromLoaderData } from "~/utils/weeks";
 import { useLastNonEmpty } from "~/hooks/useLastNonEmpty";
 import { useLocalToday } from "~/hooks/useLocalToday";
 import { useUnsentCount } from "~/hooks/useEntryOutbox";
@@ -178,22 +177,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Once per page load, in the browser only: this module also runs on the server.
+// Hydration still renders the loader's date (hooks/useLocalToday).
+if (typeof document !== "undefined") publishBrowserDate();
+
 export default function App() {
-  useEffect(() => {
-    // The one place the browser's clock is read: the cookie is for SSR loaders,
-    // the store for render code (hooks/useLocalToday).
-    function publishLocalDate() {
-      if (document.visibilityState !== "visible") return;
-      const iso = toISODate(new Date());
-      document.cookie = `localDate=${iso}; path=/; SameSite=Lax`;
-      localDate.set(iso);
-    }
-
-    publishLocalDate(); // on mount (covers every page load / new tab)
-    document.addEventListener("visibilitychange", publishLocalDate);
-    return () => document.removeEventListener("visibilitychange", publishLocalDate);
-  }, []);
-
   return <Outlet />;
 }
 

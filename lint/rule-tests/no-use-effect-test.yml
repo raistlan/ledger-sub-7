@@ -1,0 +1,25 @@
+id: no-use-effect
+valid:
+  - 'import { useCallback, useSyncExternalStore } from "react";'
+  - 'const today = useSyncExternalStore(subscribe, get, getServer);'
+  - '<div key={rowCount} ref={scrollListToEnd} />'
+  - '// a useEffect used to do this'                         # prose is fine
+  - 'const s = "useEffect";'
+  - 'useEffectiveDate();'
+invalid:
+  # Copied from real violations in this repo (2026-12-19).
+  - 'import { useEffect, useRef } from "react";'             # components/Calculator.tsx
+  - |
+    useEffect(() => {
+      revalidate.current = revalidator.revalidate;
+    });
+  - |
+    useEffect(() => {
+      if (selectedId && !entries.find((e) => e.id === selectedId)) {
+        onSelect(null);
+      }
+    }, [entries, selectedId, onSelect]);
+  # Other shapes the rule must catch.
+  - 'React.useEffect(() => {}, []);'
+  - 'import { useEffect as onMount } from "react";'
+  - 'const { useEffect: run } = React;'

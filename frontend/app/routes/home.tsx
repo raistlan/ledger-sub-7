@@ -18,7 +18,7 @@ import { useEditEntryDialog } from "~/hooks/useEditEntryDialog";
 import { applyPendingEdit } from "~/utils/pendingEdit";
 import { buildLoginRedirect } from "~/utils/redirects";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
-import { useLocalToday } from "~/hooks/useLocalToday";
+import { useWeekRefresh } from "~/hooks/useWeekRefresh";
 import { useCalculatorEntry } from "~/hooks/useCalculatorEntry";
 import type { Entry, Budget, User } from "~/types/api";
 export { SessionExpiredBoundary as ErrorBoundary } from "~/components/SessionExpiredBoundary";
@@ -99,7 +99,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
   const isSubmitting = navigation.state !== "idle";
 
-  const localToday = useLocalToday(today);
+  const { localToday, stale } = useWeekRefresh(today, user.week_start_day);
 
   // Calculator, memo and the dialog state machine (hooks/useCalculatorEntry.ts)
   const {
@@ -173,6 +173,10 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     submit(new FormData(), { method: "post", action: "/logout" });
   }
 
+  const entriesSkeleton = (
+    <HomeEntriesSkeleton budget={budget} user={user} localToday={localToday} />
+  );
+
   return (
     <div
       style={{
@@ -188,37 +192,33 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       onClick={() => showKebab && setShowKebab(false)}
     >
       {/* ── HEADER + ENTRY LIST (deferred) ── */}
-      <Suspense
-        fallback={
-          <HomeEntriesSkeleton
-            budget={budget}
-            user={user}
-            localToday={localToday}
-          />
-        }
-      >
-        <Await resolve={entriesDeferred}>
-          {(entries: Entry[]) => (
-            <HomeEntriesSection
-              entries={applyPendingEdit(entries, editDialog.pendingEdit)}
-              budget={budget}
-              user={user}
-              localToday={localToday}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onEditOpen={(entry) => {
-                editDialog.open(entry);
-                openEdit();
-              }}
-              unsaved={unsaved}
-              onRetry={entryOutbox.retry}
-              onDiscard={entryOutbox.discard}
-              hiddenIds={deletes.hiddenIds}
-              onDelete={deletes.remove}
-            />
-          )}
-        </Await>
-      </Suspense>
+      {stale ? (
+        entriesSkeleton
+      ) : (
+        <Suspense fallback={entriesSkeleton}>
+          <Await resolve={entriesDeferred}>
+            {(entries: Entry[]) => (
+              <HomeEntriesSection
+                entries={applyPendingEdit(entries, editDialog.pendingEdit)}
+                budget={budget}
+                user={user}
+                localToday={localToday}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onEditOpen={(entry) => {
+                  editDialog.open(entry);
+                  openEdit();
+                }}
+                unsaved={unsaved}
+                onRetry={entryOutbox.retry}
+                onDiscard={entryOutbox.discard}
+                hiddenIds={deletes.hiddenIds}
+                onDelete={deletes.remove}
+              />
+            )}
+          </Await>
+        </Suspense>
+      )}
 
       {/* ── KEBAB MENU (always visible, overlaid on header) ── */}
       <KebabMenu

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { colors, font, raisedBorder, sunkenBorder } from "~/utils/win95";
 import { W95Btn } from "~/components/W95Btn";
 
@@ -36,15 +35,6 @@ export function Calculator({
   onSaveMemo: () => void;
   onCancelMemo: () => void;
 }) {
-  const memoRef = useRef<HTMLInputElement>(null);
-
-  // Auto-focus memo input
-  useEffect(() => {
-    if (showMemo && memoRef.current) {
-      memoRef.current.focus();
-    }
-  }, [showMemo]);
-
   return (
     <div
       style={{
@@ -160,7 +150,7 @@ export function Calculator({
             </span>
           </div>
           <input
-            ref={memoRef}
+            autoFocus
             value={memoText}
             onChange={(e) => onMemoChange(e.target.value)}
             onKeyDown={(e) => {

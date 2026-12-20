@@ -1,4 +1,4 @@
-import { getWeekStart, getWeekEnd, getDaysLeft, toISODate, weekLabelFor, weekStartFromLoaderData, todayFromLoaderData } from "./weeks";
+import { getWeekStart, getWeekEnd, getDaysLeft, isSameWeek, toISODate, weekLabelFor, weekStartFromLoaderData, todayFromLoaderData } from "./weeks";
 import type { WeekStartDay } from "~/types/api";
 
 /**
@@ -179,5 +179,18 @@ describe("todayFromLoaderData", () => {
   it("is empty when no route returned a valid date", () => {
     expect(todayFromLoaderData([])).toBe("");
     expect(todayFromLoaderData([undefined, { today: 5 }, { today: "not-a-date" }])).toBe("");
+  });
+});
+
+describe("isSameWeek", () => {
+  it("compares weeks by the user's start day", () => {
+    expect(isSameWeek("2030-01-05", "2030-01-06", 0)).toBe(false);
+    expect(isSameWeek("2030-01-05", "2030-01-06", 1)).toBe(true);
+    expect(isSameWeek("2030-01-06", "2030-01-07", 1)).toBe(false);
+  });
+
+  it("holds across a month or year boundary, and not for the same weekday a week later", () => {
+    expect(isSameWeek("2029-12-31", "2030-01-01", 0)).toBe(true);
+    expect(isSameWeek("2030-01-02", "2030-01-09", 0)).toBe(false);
   });
 });

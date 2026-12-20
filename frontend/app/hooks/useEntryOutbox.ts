@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useRevalidator } from "react-router";
 import type { Entry } from "~/types/api";
 import type { UnsavedEntry } from "~/components/HomeEntries";
@@ -137,11 +137,11 @@ export function createSender({
   let authLost = false;
   let savedSinceSettle = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let disposed = false;
+  let stopped = false;
 
   async function sendDue() {
     let item: OutboxItem | null;
-    while (!authLost && !disposed && (item = nextDue(store.current(), now()))) {
+    while (!authLost && !stopped && (item = nextDue(store.current(), now()))) {
       const id = item.entry.id;
       store.change((q) => markSending(q, id));
       const result = await send(item.entry);
@@ -161,14 +161,14 @@ export function createSender({
   }
 
   async function drain(): Promise<void> {
-    if (draining || authLost || disposed) return;
+    if (draining || authLost || stopped) return;
     draining = true;
     try {
       await lock(sendDue);
     } finally {
       draining = false;
     }
-    if (disposed) return;
+    if (stopped) return;
     if (authLost) return onAuthLost();
     const wakeAt = nextWakeAt(store.current());
     if (wakeAt !== null) {
@@ -187,8 +187,13 @@ export function createSender({
       store.change(retryFailed);
       return drain();
     },
-    dispose() {
-      disposed = true;
+    /** Send what is due. Also undoes stop(): a send still in flight carries on. */
+    start() {
+      stopped = false;
+      return drain();
+    },
+    stop() {
+      stopped = true;
       if (timer) clearTimeout(timer);
     },
   };
@@ -197,51 +202,57 @@ export function createSender({
 // ── Hooks ────────────────────────────────────────────────────────────────────
 
 export function useEntryOutbox(userId: string, serverEntries: Promise<Entry[]>) {
+  const { revalidate } = useRevalidator(); // stable: React Router memoizes it
+
+  // The sender outlives a resubscribe, so a new server list doesn't interrupt a
+  // send. It reads the current user's queue from the store.
+  const sender = useMemo(
+    () =>
+      createSender({
+        store: outboxStore,
+        send: postEntry,
+        now: Date.now,
+        lock: withTabLock,
+        onSettled: revalidate,
+        onAuthLost: revalidate, // the loader's 401 shows the login prompt
+      }),
+    [revalidate],
+  );
+
+  // While the queue is on screen it is sent, and saved rows leave it once the
+  // server list has them.
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const unsubscribe = outboxStore.subscribe(() => {
+        onChange();
+        if (nextDue(outboxStore.current(), Date.now())) sender.drain();
+      });
+      const online = () => sender.online();
+      window.addEventListener("online", online);
+      sender.start(); // a queue left from an earlier visit
+
+      let live = true;
+      serverEntries
+        .then((entries) => {
+          if (live) outboxStore.change((q) => pruneSaved(q, new Set(entries.map((e) => e.id))));
+        })
+        .catch(() => {});
+
+      return () => {
+        live = false;
+        unsubscribe();
+        window.removeEventListener("online", online);
+        sender.stop();
+      };
+    },
+    [sender, serverEntries],
+  );
+
   const queue = useSyncExternalStore(
-    outboxStore.subscribe,
+    subscribe,
     () => outboxStore.get(userId),
     () => EMPTY,
   );
-  const revalidator = useRevalidator();
-  const revalidate = useRef(revalidator.revalidate);
-  useEffect(() => {
-    revalidate.current = revalidator.revalidate;
-  });
-
-  useEffect(() => {
-    const sender = createSender({
-      store: outboxStore,
-      send: postEntry,
-      now: Date.now,
-      lock: withTabLock,
-      onSettled: () => revalidate.current(),
-      onAuthLost: () => revalidate.current(), // the loader's 401 shows the login prompt
-    });
-    sender.drain(); // a queue left from an earlier visit
-    const unsubscribe = outboxStore.subscribe(() => {
-      if (nextDue(outboxStore.current(), Date.now())) sender.drain();
-    });
-    const online = () => sender.online();
-    window.addEventListener("online", online);
-    return () => {
-      unsubscribe();
-      window.removeEventListener("online", online);
-      sender.dispose();
-    };
-  }, [userId]);
-
-  // Saved rows leave the queue once the server list has them.
-  useEffect(() => {
-    let live = true;
-    serverEntries
-      .then((entries) => {
-        if (live) outboxStore.change((q) => pruneSaved(q, new Set(entries.map((e) => e.id))));
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [serverEntries]);
 
   return {
     queue,

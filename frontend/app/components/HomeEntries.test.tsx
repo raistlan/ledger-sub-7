@@ -74,8 +74,15 @@ describe("HomeEntriesSection", () => {
     expect(handlers.onSelect).toHaveBeenCalledWith(null);
   });
 
-  it("clears a selection whose entry is gone", () => {
-    const handlers = renderSection([entry("e1", 5, "expense")], "gone");
+  it("shows nothing as selected when the selected entry is gone", () => {
+    renderSection([entry("e1", 5, "expense")], "gone");
+    expect(screen.queryByText("EDIT")).toBeNull();
+    expect(screen.queryByText("DEL")).toBeNull();
+  });
+
+  it("DEL clears the selection, so a row that comes back isn't selected", () => {
+    const handlers = renderSection([entry("e1", 5, "expense")], "e1");
+    fireEvent.click(screen.getByText("DEL"));
     expect(handlers.onSelect).toHaveBeenCalledWith(null);
   });
 });
@@ -160,8 +167,45 @@ describe("HomeEntriesSection: rows being deleted", () => {
     expect(screen.getByText("10%")).toBeTruthy();
   });
 
-  it("clears the selection of an entry that was hidden", () => {
-    const { onSelect } = renderHidden([entry("e1", 10, "expense")], new Set(["e1"]), "e1");
-    expect(onSelect).toHaveBeenCalledWith(null);
+  it("offers no actions for a selected entry that was hidden", () => {
+    renderHidden([entry("e1", 10, "expense")], new Set(["e1"]), "e1");
+    expect(screen.queryByText("DEL")).toBeNull();
+  });
+});
+
+describe("HomeEntriesSection: scrolling", () => {
+  // jsdom has no layout: give every element a height, and record scrollTop.
+  let scrolls: number[];
+  beforeEach(() => {
+    scrolls = [];
+    jest.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(500);
+    jest.spyOn(Element.prototype, "scrollTop", "set").mockImplementation((v) => void scrolls.push(v));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const section = (entries: Entry[], selectedId: string | null = null) => (
+    <HomeEntriesSection
+      entries={entries}
+      budget={budget}
+      user={user}
+      localToday={TODAY}
+      selectedId={selectedId}
+      onSelect={jest.fn()}
+      onEditOpen={jest.fn()}
+      onDelete={jest.fn()}
+    />
+  );
+
+  it("scrolls to the end on load and when the number of rows changes, not on other renders", () => {
+    const e1 = entry("e1", 1, "expense");
+    const e2 = entry("e2", 2, "expense");
+    const { rerender } = render(section([e1]));
+    expect(scrolls).toEqual([500]);
+    rerender(section([{ ...e1, amount: 9 }], "e1"));
+    expect(scrolls).toEqual([500]);
+    rerender(section([e1, e2]));
+    expect(scrolls).toEqual([500, 500]);
+    rerender(section([e2]));
+    expect(scrolls).toEqual([500, 500, 500]);
   });
 });
