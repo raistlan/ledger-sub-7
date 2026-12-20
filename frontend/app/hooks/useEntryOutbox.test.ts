@@ -143,9 +143,32 @@ describe("createSender", () => {
     await sender.online();
     expect(store.current()[0].status).toBe("saved");
   });
+
+  it("stop() ends the retries; start() picks them up again", async () => {
+    const { sender, sent, add } = setup({ a: [{ ok: false, retry: true }] });
+    add("a");
+    await sender.start();
+    sender.stop();
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(sent).toEqual(["a"]);
+    await sender.start();
+    expect(sent).toEqual(["a", "a"]);
+  });
+
+  it("a restart during a send neither repeats it nor loses the rest", async () => {
+    const { sender, sent, add, onSettled } = setup({});
+    add("a", "b");
+    const draining = sender.start();
+    sender.stop();
+    void sender.start();
+    await draining;
+    expect(sent).toEqual(["a", "b"]);
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("useEntryOutbox", () => {
+  beforeEach(() => mockRevalidate.mockReset());
   afterEach(() => {
     localStorage.clear();
     delete (global as { fetch?: unknown }).fetch;
@@ -165,5 +188,72 @@ describe("useEntryOutbox", () => {
     await waitFor(() => expect(mockRevalidate).toHaveBeenCalled());
     expect(posted).toEqual([entry("a")]);
     expect(result.current.queue[0].status).toBe("saved");
+  });
+
+  /** fetch that saves everything, holding each answer until release(). */
+  function holdFetch() {
+    const posted: string[] = [];
+    const held: Array<() => void> = [];
+    (global as { fetch?: unknown }).fetch = jest.fn((_url: string, init: RequestInit) => {
+      posted.push(JSON.parse(init.body as string).id);
+      return new Promise((resolve) => held.push(() => resolve({ ok: true, json: async () => ({ ok: true }) })));
+    });
+    return { posted, release: () => act(async () => held.shift()?.()) };
+  }
+
+  const renderOutbox = (userId: string, list: Promise<Entry[]>) =>
+    renderHook(({ list }) => useEntryOutbox(userId, list), { initialProps: { list } });
+
+  it("sends a queue left from an earlier visit", async () => {
+    localStorage.setItem("l7.outbox.u-left", JSON.stringify(enqueue([], entry("old"))));
+    const { posted, release } = holdFetch();
+    renderOutbox("u-left", Promise.resolve([]));
+    await waitFor(() => expect(posted).toEqual(["old"]));
+    await release();
+    expect(mockRevalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a saved row once the server list has it", async () => {
+    const { posted, release } = holdFetch();
+    const { result, rerender } = renderOutbox("u-prune", Promise.resolve([]));
+    act(() => result.current.add(entry("a")));
+    await waitFor(() => expect(posted).toEqual(["a"]));
+    await release();
+    expect(result.current.queue[0].status).toBe("saved");
+    await act(async () => rerender({ list: Promise.resolve([entry("a")]) }));
+    expect(result.current.queue).toEqual([]);
+  });
+
+  it("a new server list during a send neither repeats the send nor skips the refresh", async () => {
+    const { posted, release } = holdFetch();
+    const { result, rerender } = renderOutbox("u-mid", Promise.resolve([]));
+    act(() => result.current.add(entry("a")));
+    await waitFor(() => expect(posted).toEqual(["a"]));
+    await act(async () => rerender({ list: Promise.resolve([]) }));
+    await release();
+    expect(posted).toEqual(["a"]);
+    expect(mockRevalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops sending after unmount", async () => {
+    const { posted, release } = holdFetch();
+    const { result, unmount } = renderOutbox("u-gone", Promise.resolve([]));
+    act(() => result.current.add(entry("a")));
+    act(() => result.current.add(entry("b")));
+    await waitFor(() => expect(posted).toEqual(["a"]));
+    unmount();
+    await release();
+    expect(posted).toEqual(["a"]);
+    expect(mockRevalidate).not.toHaveBeenCalled();
+  });
+
+  it("retries failed entries when the connection returns", async () => {
+    const failed = [{ entry: entry("f"), status: "failed", attempts: 3, nextAttemptAt: 0 }];
+    localStorage.setItem("l7.outbox.u-online", JSON.stringify(failed));
+    const { posted } = holdFetch();
+    renderOutbox("u-online", Promise.resolve([]));
+    expect(posted).toEqual([]);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(posted).toEqual(["f"]));
   });
 });
