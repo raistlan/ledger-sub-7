@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef } from "react";
+import { Fragment, useMemo } from "react";
 import { colors } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { getDaysLeft, formatDayLabel } from "~/utils/weeks";
@@ -97,6 +97,12 @@ export function HomeEntriesSkeleton({
   );
 }
 
+/** Ref for a direct child of the list: scrolls the list to its end when it mounts. */
+function scrollListToEnd(marker: HTMLDivElement | null) {
+  const list = marker?.parentElement;
+  if (list) list.scrollTop = list.scrollHeight;
+}
+
 // ── HomeEntriesSection ───────────────────────────────────────────────────────
 
 export function HomeEntriesSection({
@@ -128,27 +134,11 @@ export function HomeEntriesSection({
   onEditOpen: (entry: Entry) => void;
   onDelete: (entryId: string) => void;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
   const merged = useMemo(
     () => mergeUnsaved(serverEntries, unsaved, hiddenIds),
     [serverEntries, unsaved, hiddenIds],
   );
   const { entries, statusById } = merged;
-  const rowCount = entries.length;
-
-  // Clear selectedId when revalidation removes the entry
-  useEffect(() => {
-    if (selectedId && !entries.find((e) => e.id === selectedId)) {
-      onSelect(null);
-    }
-  }, [entries, selectedId, onSelect]);
-
-  // Auto-scroll entry list to bottom when rows are added or removed
-  useEffect(() => {
-    if (listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
-    }
-  }, [rowCount]);
 
   const todayDate = new Date(localToday + "T12:00:00");
   const daysLeft = getDaysLeft(todayDate, user.week_start_day);
@@ -209,7 +199,6 @@ export function HomeEntriesSection({
 
       {/* ── ENTRY LIST ── */}
       <div
-        ref={listRef}
         style={{
           flex: 1,
           overflowY: "auto",
@@ -247,11 +236,11 @@ export function HomeEntriesSection({
                   onSelect(selectedId === entry.id ? null : entry.id)
                 }
                 onEdit={() => onEditOpen(entry)}
-                onDelete={() =>
-                  statusById.get(entry.id) === "failed"
-                    ? onDiscard?.(entry.id)
-                    : onDelete(entry.id)
-                }
+                onDelete={() => {
+                  onSelect(null); // if the delete fails, the row comes back unselected
+                  if (statusById.get(entry.id) === "failed") onDiscard?.(entry.id);
+                  else onDelete(entry.id);
+                }}
                 status={statusById.get(entry.id)}
                 onRetry={() => onRetry?.(entry.id)}
                 selectable={statusById.get(entry.id) !== "pending"}
@@ -273,6 +262,8 @@ export function HomeEntriesSection({
             </div>
           )}
         </div>
+        {/* A new row count mounts a new marker, which scrolls the list to its end. */}
+        <div key={entries.length} ref={scrollListToEnd} />
       </div>
     </>
   );
