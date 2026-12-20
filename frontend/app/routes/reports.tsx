@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useFetcher } from "react-router";
+import { useFetcher, useSearchParams } from "react-router";
 import { TitleBar } from "~/components/TitleBar";
 import { RangeSelector } from "~/components/RangeSelector";
 import type { Route } from "./+types/reports";
@@ -10,7 +10,7 @@ import { ReportEntryRow } from "~/components/EntryRow";
 import { hasExplicitRange, buildSummaryPath } from "~/utils/reportParams";
 import { computeRange, type Range } from "~/utils/reportRange";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
-import { useLocalToday } from "~/hooks/useLocalToday";
+import { useWeekRefresh } from "~/hooks/useWeekRefresh";
 import type { User, ReportSummary } from "~/types/api";
 
 export function meta() {
@@ -66,7 +66,9 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
   const [range, setRange] = useState<Range>("THIS WEEK");
 
   const activeSummary = fetcher.data?.summary ?? summary;
-  const localToday = useLocalToday(today);
+  const { localToday, stale } = useWeekRefresh(today, user.week_start_day);
+  const [searchParams] = useSearchParams();
+  const loading = stale && !fetcher.data && !hasExplicitRange(searchParams);
   const todayDate = new Date(localToday + "T12:00:00");
 
   function handleRangeChange(newRange: Range) {
@@ -81,7 +83,8 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
     fetcher.load(path);
   }
 
-  const periodLabel = `${activeSummary.start} – ${activeSummary.end}`;
+  const periodLabel = loading ? "---" : `${activeSummary.start} – ${activeSummary.end}`;
+  const money = (amount: number) => (loading ? "$---.--" : `$${fmt(amount)}`);
   const hasData = activeSummary.weeks || activeSummary.entries;
 
   return (
@@ -113,13 +116,13 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
       >
         {[
           { label: "PERIOD", val: periodLabel },
-          { label: "SPENT", val: `$${fmt(activeSummary.total_spent)}` },
+          { label: "SPENT", val: money(activeSummary.total_spent) },
           {
             label: "CREDITS",
-            val: `$${fmt(activeSummary.total_credits)}`,
+            val: money(activeSummary.total_credits),
             color: colors.cyan,
           },
-          { label: "NET", val: `$${fmt(activeSummary.net_spent)}` },
+          { label: "NET", val: money(activeSummary.net_spent) },
         ].map((row) => (
           <div
             key={row.label}
@@ -146,7 +149,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
       <div
         style={{ flex: 1, overflowY: "auto", padding: "6px 0", minHeight: 0 }}
       >
-        {!hasData ? (
+        {loading || !hasData ? (
           <div
             style={{
               color: colors.textMuted,
@@ -155,7 +158,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
               textAlign: "center",
             }}
           >
-            NO ENTRIES FOR THIS PERIOD
+            {loading ? "LOADING..." : "NO ENTRIES FOR THIS PERIOD"}
           </div>
         ) : activeSummary.weeks ? (
           activeSummary.weeks.map((week) => (
