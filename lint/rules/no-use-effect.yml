@@ -1,0 +1,22 @@
+id: no-use-effect
+language: Tsx
+severity: error
+message: useEffect is not allowed
+note: |
+  Fix: pick the direct form of what the effect does.
+  - Derive state: compute it while rendering (useMemo if it is slow).
+  - React to a user action: do it in the event handler.
+  - Follow something outside React: useSyncExternalStore; start and stop the
+    work in its subscribe function (hooks/useEntryOutbox.ts).
+  - Touch a DOM node when it mounts: a ref callback, which may return a cleanup
+    (components/W95Dialog.tsx), or autoFocus.
+  - Reset or rerun when a value changes: key the element by that value.
+  - Run once per page load: module scope behind a browser check (root.tsx).
+files:
+  - frontend/**/*.ts
+  - frontend/**/*.tsx
+rule:
+  any:
+    - kind: identifier
+    - kind: property_identifier
+  regex: ^useEffect$
