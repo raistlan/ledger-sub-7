@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 
 // DEL hides the row at once and sends one request to the entries/delete
@@ -27,11 +27,7 @@ async function sendDelete(id: string): Promise<DeleteResult> {
 export function useDeleteEntry() {
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const sent = useRef(new Set<string>());
-  const revalidator = useRevalidator();
-  const revalidate = useRef(revalidator.revalidate);
-  useEffect(() => {
-    revalidate.current = revalidator.revalidate;
-  });
+  const { revalidate } = useRevalidator();
 
   const remove = useCallback(async (id: string) => {
     if (sent.current.has(id)) return;
@@ -48,8 +44,8 @@ export function useDeleteEntry() {
       });
     }
     // Deleted: refresh the list. Session lost: the loader's 401 shows the login prompt.
-    if (result.ok || result.auth) revalidate.current();
-  }, []);
+    if (result.ok || result.auth) revalidate();
+  }, [revalidate]);
 
   return { hiddenIds, remove };
 }
