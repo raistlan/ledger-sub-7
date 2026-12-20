@@ -1,13 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { colors, font } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
 import { W95Btn } from "~/components/W95Btn";
 
 export function DialogOverlay({ children, onClose }: { children: React.ReactNode; onClose?: () => void }) {
-  const overlayRef = useRef<HTMLDivElement>(null);
-
-  // Focus trap and Escape key
-  useEffect(() => {
+  // Escape closes the dialog wherever the focus is, for as long as it is in the page.
+  const overlayRef = useCallback((overlay: HTMLDivElement) => {
+    const document = overlay.ownerDocument;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose?.();
     };
