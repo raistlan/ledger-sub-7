@@ -18,6 +18,11 @@ export function getWeekEnd(d: Date, startDay: WeekStartDay = 0): Date {
   return end;
 }
 
+export function isSameWeek(isoA: string, isoB: string, startDay: WeekStartDay): boolean {
+  const weekOf = (iso: string) => toISODate(getWeekStart(new Date(iso + "T12:00:00"), startDay));
+  return weekOf(isoA) === weekOf(isoB);
+}
+
 export function getDaysLeft(today: Date, startDay: WeekStartDay = 0): number {
   // Accepts date as parameter — do NOT call new Date() internally (SSR returns UTC not local time)
   const weekEnd = getWeekEnd(today, startDay);
