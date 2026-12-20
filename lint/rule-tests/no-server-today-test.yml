@@ -1,12 +1,6 @@
 id: no-server-today
 valid:
-  # root.tsx: browser-only, inside useEffect.
-  - |
-    useEffect(() => {
-      function setLocalDateCookie() {
-        const d = new Date();
-      }
-    }, []);
+  - 'const iso = toISODate(new Date(now()));'
   - 'const weekStart = new Date(now);'                       # root.tsx: with a value
   - 'const d = new Date("2026-03-01T00:00:00");'
 invalid:
@@ -17,3 +11,10 @@ invalid:
     }
   - 'function today() { return new Date(); }'                # lib/api.server.ts fallback
   - 'export async function loader() { const d = new Date(); }'
+  - |
+    useEffect(() => {
+      function setLocalDateCookie() {
+        const d = new Date();
+      }
+    }, []);
+  - 'const d = new Date(Date.now());'

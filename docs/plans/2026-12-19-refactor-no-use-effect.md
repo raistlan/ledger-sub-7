@@ -31,10 +31,10 @@ sender must outlive a restart. `dispose()` becomes `stop()` with a matching
 `start()`: a send in flight across a restart carries on, and `start()` re-arms
 the backoff timer.
 
-**The date.** `no-server-today` only allows `new Date()` inside a `useEffect`.
-That rule is unchanged: `publishBrowserDate` takes a `now` function (like
-`createSender`) and runs only in the browser. The rule's `useEffect` exemption
-and note are now out of date; changing them is the owner's call.
+**The date.** `publishBrowserDate` takes a `now` function (like `createSender`)
+and runs only in the browser. `no-server-today` used to allow `new Date()`
+inside a `useEffect`. With the owner's approval that exemption is gone, and the
+rule also flags `new Date(Date.now())`.
 
 **Out of scope.** `useLayoutEffect` and `useInsertionEffect` are not used and
 not banned.
@@ -42,6 +42,7 @@ not banned.
 ## Files affected
 
 - `lint/rules/no-use-effect.yml`, `lint/rule-tests/no-use-effect-test.yml` (new)
+- `lint/rules/no-server-today.yml`, `lint/rule-tests/no-server-today-test.yml`
 - `frontend/app/root.tsx`
 - `frontend/app/utils/localDate.ts` and test
 - `frontend/app/hooks/useLocalToday.ts` (comment)
