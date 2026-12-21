@@ -82,7 +82,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
     );
     let path = `/reports?start=${start}&end=${end}`;
     if (groupBy) path += `&group_by=${groupBy}`;
-    fetcher.load(path);
+    void fetcher.load(path);
   }
 
   const periodLabel = loading ? "---" : `${activeSummary.start} – ${activeSummary.end}`;

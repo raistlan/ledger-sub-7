@@ -44,7 +44,7 @@ export function useDeleteEntry() {
       });
     }
     // Deleted: refresh the list. Session lost: the loader's 401 shows the login prompt.
-    if (result.ok || result.auth) revalidate();
+    if (result.ok || result.auth) void revalidate();
   }, [revalidate]);
 
   return { hiddenIds, remove };
