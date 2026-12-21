@@ -64,7 +64,7 @@ export function createOutboxStore(storage: OutboxStorage | null) {
       queue = parseStored(storage?.getItem(key()) ?? null);
       emit();
     },
-    subscribe(l: () => void) {
+    subscribe: (l: () => void) => {
       listeners.add(l);
       return () => {
         listeners.delete(l);
@@ -225,11 +225,11 @@ export function useEntryOutbox(userId: string, serverEntries: Promise<Entry[]>) 
     (onChange: () => void) => {
       const unsubscribe = outboxStore.subscribe(() => {
         onChange();
-        if (nextDue(outboxStore.current(), Date.now())) sender.drain();
+        if (nextDue(outboxStore.current(), Date.now())) void sender.drain();
       });
       const online = () => sender.online();
       window.addEventListener("online", online);
-      sender.start(); // a queue left from an earlier visit
+      void sender.start(); // a queue left from an earlier visit
 
       let live = true;
       serverEntries

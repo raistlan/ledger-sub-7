@@ -83,6 +83,7 @@ npm run lint:test                      # rule fixtures + lint/hook tests, includ
 
 - Each project rule is one ast-grep file in `lint/rules/`, with fixtures in `lint/rule-tests/`. Failing fixtures are copied from real violations.
 - To codify a new convention, add a rule and its fixtures. Adding is free; changing an existing rule, hook or setting needs the owner's approval.
+- oxlint's type-aware rules (such as `no-floating-promises`) run on `frontend/` files and need `npm install` in `frontend/`.
 - The pre-commit hook lints the staged files. Claude Code hooks (`.claude/settings.json`) lint each file right after an edit and guard the lint setup.
 
 ### Deploy

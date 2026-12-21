@@ -31,7 +31,7 @@ export function useEditEntryDialog() {
     form.set("type", updates.type);
     form.set("memo", updates.memo);
     form.set("date", editingEntry.date);
-    fetcher.submit(form, { method: "post" });
+    void fetcher.submit(form, { method: "post" });
     setEditingEntry(null);
   }
 

@@ -170,7 +170,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
 
   function handleLogout() {
     if (isSubmitting) return;
-    submit(new FormData(), { method: "post", action: "/logout" });
+    void submit(new FormData(), { method: "post", action: "/logout" });
   }
 
   const entriesSkeleton = (
@@ -226,7 +226,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
         onToggle={() => setShowKebab((k) => !k)}
         onNavigate={(path) => {
           setShowKebab(false);
-          navigate(path);
+          void navigate(path);
         }}
         onLogout={handleLogout}
       />

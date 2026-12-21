@@ -12,7 +12,7 @@ export type DateStore = {
   get(): string | null;
   set(iso: string): void;
   clear(): void;
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 };
 
 export function createDateStore(): DateStore {

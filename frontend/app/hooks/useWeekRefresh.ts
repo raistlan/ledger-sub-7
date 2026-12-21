@@ -11,7 +11,7 @@ export function useWeekRefresh(loaderToday: string, startDay: WeekStartDay) {
     (onChange: () => void) => {
       const refreshIfStale = () => {
         const today = localDate.get();
-        if (today && !isSameWeek(today, loaderToday, startDay)) revalidate();
+        if (today && !isSameWeek(today, loaderToday, startDay)) void revalidate();
       };
       const unsubscribe = localDate.subscribe(() => {
         onChange();
