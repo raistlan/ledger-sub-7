@@ -424,7 +424,7 @@ Reports compute on full dataset matching filters - no pagination, explicit aggre
 **Parameters:**
 - `start` (required): Start date (inclusive)
 - `end` (required): End date (inclusive)
-- `group_by` (optional): `week` to break down by week
+- `group_by` (optional): `week` or `month` to break down by week or calendar month
 
 **Simple summary (no grouping):**
 ```

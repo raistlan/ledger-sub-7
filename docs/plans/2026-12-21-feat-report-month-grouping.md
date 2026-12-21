@@ -1,7 +1,7 @@
 # Feature: monthly grouping on the reports page
 
 Date: 2026-12-21
-Status: **proposed**
+Status: **approved** (owner, 2026-12-21), with LAST YEAR added
 
 ## Problem statement
 
@@ -27,7 +27,9 @@ database by hand.
   which would show the previous month in US time zones.
 - No migration.
 
-Not included: LAST YEAR, custom ranges, and collapsible months.
+- **LAST YEAR** joins THIS YEAR in the MORE... menu, also grouped by month.
+
+Not included: custom ranges and collapsible months.
 
 ## Files affected
 
@@ -39,14 +41,15 @@ In build order, tests first at each step:
   that expects `month` to be rejected switches to another invalid value)
 - `docs/PLANNING.md`: the `group_by` parameter
 - `frontend/app/types/api.ts`: `MonthSummary`, `ReportSummary.months`
-- `frontend/app/utils/reportRange.ts` and test: THIS YEAR sends `month`
+- `frontend/app/utils/reportRange.ts` and test: THIS YEAR and LAST YEAR send `month`
+- `frontend/app/components/RangeSelector.tsx` and test: LAST YEAR
 - `frontend/app/utils/months.ts` and test (new): the month label
 - `frontend/app/components/ReportGroup.tsx` and test (new)
 - `frontend/app/routes/reports.tsx`
 
 ## Acceptance criteria
 
-- THIS YEAR shows one section per month that has entries, oldest first, each
+- THIS YEAR and LAST YEAR show one section per month that has entries, oldest first, each
   with its net total. The monthly nets add up to the NET at the top.
 - Entries on the first and last day of a month land in that month, including
   December and a leap-year February.
