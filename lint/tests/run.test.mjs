@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const AST_GREP = path.join(REPO, "node_modules/.bin/ast-grep");
 const OXLINT = path.join(REPO, "node_modules/.bin/oxlint");
+const TSGOLINT = path.join(REPO, "node_modules/.bin/tsgolint");
 const RUFF = path.join(REPO, "backend/.venv/bin/ruff");
 
 function makeRepo() {
@@ -30,7 +31,7 @@ function run(dir, args, env = {}) {
   const r = spawnSync("node", ["lint/run.mjs", ...args], {
     cwd: dir,
     encoding: "utf8",
-    env: { ...process.env, L7_AST_GREP: AST_GREP, L7_OXLINT: OXLINT, L7_RUFF: RUFF,L7_BASELINE_GROW: "", ...env },
+    env: { ...process.env, L7_AST_GREP: AST_GREP, L7_OXLINT: OXLINT, L7_TSGOLINT: TSGOLINT, L7_RUFF: RUFF, L7_BASELINE_GROW: "", ...env },
   });
   return { status: r.status, out: r.stdout + r.stderr };
 }
@@ -143,6 +144,49 @@ test("--staged: an oxlint finding fails as check oxlint, with its rule code", ()
   assert.match(r.out, /frontend\/app\/c\.ts:1  \[oxlint\]  eslint\(no-unused-vars\)/);
   assert.match(r.out, /Rule: \.oxlintrc\.json/);
   git("reset", "-q", "frontend/app/c.ts");
+});
+
+test("type-aware oxlint rules", async (t) => {
+  const { dir, git } = makeRepo();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  write(dir, "lint/baseline.json", "{}\n");
+  write(dir, "frontend/tsconfig.json", JSON.stringify({ compilerOptions: { strict: true, module: "esnext", moduleResolution: "bundler", types: [] } }));
+  write(dir, "frontend/app/save.ts", "export async function save() {\n  return 1;\n}\n");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+  write(dir, "frontend/app/caller.ts", 'import { save } from "./save";\n\nsave();\n');
+  git("add", "frontend/app/caller.ts");
+
+  await t.test("--staged fails without frontend/node_modules, saying how to fix it", () => {
+    const r = run(dir, ["--staged"]);
+    assert.equal(r.status, 2, r.out);
+    assert.match(r.out, /Run `npm install` in frontend\//);
+  });
+
+  await t.test("--files skips them without frontend/node_modules, and says so", () => {
+    const r = run(dir, ["--files", "frontend/app/caller.ts"]);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /type-aware rules skipped/);
+  });
+
+  mkdirSync(path.join(dir, "frontend/node_modules"));
+  write(dir, "frontend/node_modules/keep.txt", "keep");
+
+  for (const args of [["--staged"], ["--files", "frontend/app/caller.ts"]]) {
+    await t.test(`${args[0]} sees types from files outside the scope`, () => {
+      const r = run(dir, args);
+      assert.equal(r.status, 1, r.out);
+      assert.match(r.out, /frontend\/app\/caller\.ts:3  \[oxlint\]  typescript\(no-floating-promises\)/);
+      assert.equal(read(dir, "frontend/node_modules/keep.txt"), "keep");
+    });
+  }
+
+  await t.test("a broken tsconfig stops the runner", () => {
+    write(dir, "frontend/tsconfig.json", JSON.stringify({ compilerOptions: { baseUrl: "." } }));
+    const r = run(dir, ["--files", "frontend/app/caller.ts"]);
+    assert.equal(r.status, 2, r.out);
+    assert.match(r.out, /can't load frontend\/tsconfig\.json/);
+  });
 });
 
 test("--staged: a ruff finding fails as check ruff, with its rule code", () => {

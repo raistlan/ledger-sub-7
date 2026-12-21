@@ -16,7 +16,7 @@
 // Exit: 0 clean, 1 violations or ratchet failure, 2 the runner itself broke.
 // Tests: npm run lint:test
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { applyRatchet, normalize } from "./lib/ratchet.mjs";
@@ -88,9 +88,21 @@ function stagedChanges() {
 function materializeIndex(files) {
   const dir = mkdtempSync(path.join(tmpdir(), "l7-lint-"));
   const config = git(["ls-files", "-z", "--", "sgconfig.yml", OXLINT_CONFIG, RUFF_CONFIG, RULES_DIR]).split("\0").filter(Boolean);
-  const all = [...new Set([...files, ...config])];
+  const typeSources = files.some(isFrontendJs)
+    ? git(["ls-files", "-z", "--", "frontend"]).split("\0").filter((f) => JS_FILE.test(f) || f.endsWith(".json"))
+    : [];
+  const all = [...new Set([...files, ...config, ...typeSources])];
   if (all.length) git(["checkout-index", "-z", "--stdin", `--prefix=${dir}/`], { input: all.join("\0") });
   return dir;
+}
+
+function linkTypePackages(root) {
+  if (!existsSync(path.join(root, TSCONFIG))) return;
+  const modules = findInCheckouts(FRONTEND_MODULES);
+  if (!modules) throw new RunnerError(`${FRONTEND_MODULES} not found. Run \`npm install\` in frontend/.`);
+  symlinkSync(modules, path.join(root, FRONTEND_MODULES));
+  const routeTypes = findInCheckouts(ROUTE_TYPES);
+  if (routeTypes) symlinkSync(routeTypes, path.join(root, ROUTE_TYPES));
 }
 
 // --- Checks ------------------------------------------------------------------------
@@ -109,13 +121,17 @@ function ruleIds(root) {
  * (a git worktree without its own node_modules or venv).
  */
 function toolBinary(envVar, rel, install) {
-  if (process.env[envVar]) return process.env[envVar];
+  const found = process.env[envVar] || findInCheckouts(rel);
+  if (found) return found;
+  throw new RunnerError(`${path.basename(rel)} not found. ${install}`);
+}
+
+function findInCheckouts(rel) {
   const local = path.join(ROOT, rel);
   if (existsSync(local)) return local;
   const common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
   const main = path.join(path.dirname(common), rel);
-  if (existsSync(main)) return main;
-  throw new RunnerError(`${path.basename(rel)} not found. ${install}`);
+  return existsSync(main) ? main : null;
 }
 
 const astGrepBinary = () => toolBinary("L7_AST_GREP", "node_modules/.bin/ast-grep", "Run `npm install` in the repo root.");
@@ -161,10 +177,14 @@ function runSuppressions(root, files) {
 const OXLINT_CONFIG = ".oxlintrc.json";
 const RUFF_CONFIG = "backend/ruff.toml";
 const JS_FILE = /\.(c|m)?(j|t)sx?$/;
+const TSCONFIG = "frontend/tsconfig.json";
+const FRONTEND_MODULES = "frontend/node_modules";
+const ROUTE_TYPES = "frontend/.react-router";
+const isFrontendJs = (file) => file.startsWith("frontend/") && JS_FILE.test(file);
 
 /** Run a tool that prints JSON and exits 0 (clean) or 1 (findings); anything else is a crash. */
-function runJsonTool(name, bin, args, root) {
-  const r = spawnSync(bin, args, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 });
+function runJsonTool(name, bin, args, root, env = {}) {
+  const r = spawnSync(bin, args, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20, env: { ...process.env, ...env } });
   if (r.error) throw new RunnerError(`${name} failed to start: ${r.error.message}`);
   if (r.status !== 0 && r.status !== 1) throw new RunnerError(`${name} exited ${r.status}:\n${r.stderr}`);
   return JSON.parse(r.stdout || "null");
@@ -173,11 +193,26 @@ function runJsonTool(name, bin, args, root) {
 function runOxlint(root, files) {
   const js = files.filter((f) => JS_FILE.test(f));
   if (!js.length || !existsSync(path.join(root, OXLINT_CONFIG))) return [];
-  const bin = toolBinary("L7_OXLINT", "node_modules/.bin/oxlint", "Run `npm install` in the repo root.");
+  const hasTypes = existsSync(path.join(root, TSCONFIG)) && existsSync(path.join(root, FRONTEND_MODULES));
+  const typed = hasTypes ? js.filter(isFrontendJs) : [];
+  const untyped = js.filter((f) => !typed.includes(f));
+  if (!hasTypes && existsSync(path.join(root, TSCONFIG)) && js.some(isFrontendJs)) {
+    process.stderr.write(`[lint] type-aware rules skipped: no ${FRONTEND_MODULES}. Run \`npm install\` in frontend/.\n`);
+  }
+  return [...runOxlintOn(root, untyped, false), ...runOxlintOn(root, typed, true)];
+}
+
+function runOxlintOn(root, js, typeAware) {
+  if (!js.length) return [];
+  const install = "Run `npm install` in the repo root.";
+  const bin = toolBinary("L7_OXLINT", "node_modules/.bin/oxlint", install);
+  const flags = ["-c", OXLINT_CONFIG, "-f", "json", ...(typeAware ? ["--type-aware"] : [])];
+  const env = typeAware ? { OXLINT_TSGOLINT_PATH: toolBinary("L7_TSGOLINT", "node_modules/.bin/tsgolint", install) } : {};
   const out = [];
   for (let i = 0; i < js.length; i += 500) {
-    const json = runJsonTool("oxlint", bin, ["-c", OXLINT_CONFIG, "-f", "json", ...js.slice(i, i + 500)], root);
+    const json = runJsonTool("oxlint", bin, [...flags, ...js.slice(i, i + 500)], root, env);
     for (const d of json?.diagnostics ?? []) {
+      if (d.code?.includes("tsconfig-error")) throw new RunnerError(`oxlint can't load ${TSCONFIG}: ${d.message} ${d.help ?? ""}`);
       out.push({
         check: "oxlint",
         file: relativeTo(root, d.filename),
@@ -312,6 +347,7 @@ function main(argv) {
   }
 
   try {
+    if (tmp) linkTypePackages(tmp);
     const knownChecks = [...ruleIds(root), suppressions.CHECK, "oxlint", "ruff", ...structure.CHECKS, ...EXTERNAL_CHECKS];
     const violations = [
       ...runAstGrep(root, present),

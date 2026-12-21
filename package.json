@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.3",
-    "oxlint": "1.96.0"
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.1.2000"
   }
 }
