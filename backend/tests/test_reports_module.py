@@ -139,3 +139,33 @@ def test_build_summary_by_week_empty():
     data = build_summary([], date(2026, 11, 1), date(2026, 11, 30), "week", SUN)
     assert data["weeks"] == []
     assert data["total_spent"] == 0.0
+
+
+def test_build_summary_by_month_ignores_week_start_day():
+    last_nov = entry("1.00", "expense", "2026-11-30")
+    first_dec = entry("2.00", "expense", "2026-12-01")
+    last_dec = entry("4.00", "credit", "2026-12-31")
+    data = build_summary([last_nov, first_dec, last_dec], date(2026, 1, 1), date(2026, 12, 31), "month", MON)
+
+    assert list(data) == ["total_spent", "total_credits", "net_spent", "start", "end", "months"]
+    assert [(m["month_start"], m["month_end"]) for m in data["months"]] == [
+        ("2026-11-01", "2026-11-30"),
+        ("2026-12-01", "2026-12-31"),
+    ]
+    november, december = data["months"]
+    assert list(november) == ["month_start", "month_end", "entries", "total_spent", "total_credits", "net_spent"]
+    assert [x["id"] for x in december["entries"]] == [str(first_dec.id), str(last_dec.id)]
+    assert (december["total_spent"], december["total_credits"], december["net_spent"]) == (2.0, 4.0, -2.0)
+    assert november["net_spent"] + december["net_spent"] == data["net_spent"]
+
+
+def test_build_summary_by_month_keeps_years_apart_and_sorts():
+    late = entry("1.00", "expense", "2027-01-05")
+    early = entry("1.00", "expense", "2026-01-05")
+    data = build_summary([late, early], date(2026, 1, 1), date(2027, 1, 31), "month", SUN)
+    assert [m["month_start"] for m in data["months"]] == ["2026-01-01", "2027-01-01"]
+
+
+def test_build_summary_by_month_empty():
+    data = build_summary([], date(2026, 1, 1), date(2026, 12, 31), "month", SUN)
+    assert data["months"] == []
