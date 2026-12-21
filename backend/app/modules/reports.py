@@ -1,14 +1,15 @@
-"""Spending report logic: date-range rules, totals, and grouping entries by week.
+"""Spending report logic: date-range rules, totals, and grouping entries by week or month.
 
 Works on a list of entries the caller has already queried, so it needs no
 database. Entry order is kept as given: ordering is the query's job.
 """
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
 from app.models import Entry
+from app.utils.month import get_month_end, get_month_start
 from app.utils.week import get_week_end, get_week_start
 
 MAX_DATE_RANGE_DAYS = 400
@@ -45,31 +46,47 @@ def serialize_entry(entry: Entry) -> dict:
     }
 
 
+def group_entries(
+    entries: Sequence[Entry],
+    unit: Literal["week", "month"],
+    start_of: Callable[[date], date],
+    end_of: Callable[[date], date],
+) -> list[dict]:
+    """One summary per period that has entries, oldest first."""
+    groups: dict[date, list[Entry]] = {}
+    for entry in entries:
+        groups.setdefault(start_of(entry.date), []).append(entry)
+
+    return [
+        {
+            f"{unit}_start": start.isoformat(),
+            f"{unit}_end": end_of(start).isoformat(),
+            "entries": [serialize_entry(e) for e in group],
+            **summarize(group),
+        }
+        for start, group in sorted(groups.items())
+    ]
+
+
 def build_summary(
     entries: Sequence[Entry],
     start: date,
     end: date,
-    group_by: Literal["week"] | None,
+    group_by: Literal["week", "month"] | None,
     week_start_day: int,
 ) -> dict:
-    """The report payload: overall totals, plus either every entry or entries grouped by week."""
+    """The report payload: overall totals, plus every entry, or entries grouped by week or month."""
     data = {**summarize(entries), "start": start.isoformat(), "end": end.isoformat()}
 
-    if group_by != "week":
+    if group_by == "week":
+        data["weeks"] = group_entries(
+            entries,
+            "week",
+            lambda d: get_week_start(d, week_start_day),
+            lambda d: get_week_end(d, week_start_day),
+        )
+    elif group_by == "month":
+        data["months"] = group_entries(entries, "month", get_month_start, get_month_end)
+    else:
         data["entries"] = [serialize_entry(e) for e in entries]
-        return data
-
-    week_map: dict[date, list[Entry]] = {}
-    for entry in entries:
-        week_map.setdefault(get_week_start(entry.date, week_start_day), []).append(entry)
-
-    data["weeks"] = [
-        {
-            "week_start": week_start.isoformat(),
-            "week_end": get_week_end(week_start, week_start_day).isoformat(),
-            "entries": [serialize_entry(e) for e in week_entries],
-            **summarize(week_entries),
-        }
-        for week_start, week_entries in sorted(week_map.items())
-    ]
     return data

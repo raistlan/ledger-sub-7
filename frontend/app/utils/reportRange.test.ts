@@ -25,7 +25,7 @@ describe("computeRange: weeks", () => {
   });
 });
 
-describe("computeRange: months and the year, grouped by week", () => {
+describe("computeRange: months by week, years by month", () => {
   it("THIS MONTH and LAST MONTH are whole calendar months", () => {
     expect(computeRange("THIS MONTH", day(2026, 12, 9), 0)).toEqual({ start: "2026-12-01", end: "2026-12-31", groupBy: "week" });
     expect(computeRange("LAST MONTH", day(2026, 12, 9), 0)).toEqual({ start: "2026-11-01", end: "2026-11-30", groupBy: "week" });
@@ -40,7 +40,11 @@ describe("computeRange: months and the year, grouped by week", () => {
     expect(computeRange("LAST MONTH", day(2028, 3, 10), 0).end).toBe("2028-02-29");
   });
 
-  it("THIS YEAR is January 1 to December 31", () => {
-    expect(computeRange("THIS YEAR", day(2026, 12, 9), 1)).toEqual({ start: "2026-01-01", end: "2026-12-31", groupBy: "week" });
+  it("THIS YEAR is January 1 to December 31, by month", () => {
+    expect(computeRange("THIS YEAR", day(2026, 12, 9), 1)).toEqual({ start: "2026-01-01", end: "2026-12-31", groupBy: "month" });
+  });
+
+  it("LAST YEAR is the whole previous year, by month", () => {
+    expect(computeRange("LAST YEAR", day(2027, 1, 1), 1)).toEqual({ start: "2026-01-01", end: "2026-12-31", groupBy: "month" });
   });
 });

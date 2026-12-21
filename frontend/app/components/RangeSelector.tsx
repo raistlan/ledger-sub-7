@@ -7,6 +7,7 @@ import type { Range } from "~/utils/reportRange";
 // is a menu, not a dialog, so it keeps its own boolean (CLAUDE.md).
 
 const ranges: Range[] = ["THIS WEEK", "LAST WEEK", "THIS MONTH", "LAST MONTH"];
+const moreRanges: Range[] = ["THIS YEAR", "LAST YEAR"];
 
 export function RangeSelector({
   range,
@@ -81,26 +82,29 @@ export function RangeSelector({
             minWidth: 200,
           }}
         >
-          <div
-            onClick={() => pick("THIS YEAR")}
-            style={{
-              color: colors.text,
-              fontSize: 18,
-              padding: "8px 12px",
-              cursor: "pointer",
-              borderBottom: `1px solid ${colors.borderDark}`,
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                colors.titleBar;
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                "transparent";
-            }}
-          >
-            THIS YEAR
-          </div>
+          {moreRanges.map((r) => (
+            <div
+              key={r}
+              onClick={() => pick(r)}
+              style={{
+                color: colors.text,
+                fontSize: 18,
+                padding: "8px 12px",
+                cursor: "pointer",
+                borderBottom: `1px solid ${colors.borderDark}`,
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLDivElement).style.backgroundColor =
+                  colors.titleBar;
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLDivElement).style.backgroundColor =
+                  "transparent";
+              }}
+            >
+              {r}
+            </div>
+          ))}
           <div
             style={{
               color: colors.textDim,

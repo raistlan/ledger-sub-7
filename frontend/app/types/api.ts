@@ -67,6 +67,15 @@ export interface WeekSummary {
   net_spent: number;
 }
 
+export interface MonthSummary {
+  month_start: ISODate;
+  month_end: ISODate;
+  entries: ReportEntry[];
+  total_spent: number;
+  total_credits: number;
+  net_spent: number;
+}
+
 export interface ReportSummary {
   total_spent: number;
   total_credits: number;
@@ -75,4 +84,5 @@ export interface ReportSummary {
   end: ISODate;
   entries?: ReportEntry[];
   weeks?: WeekSummary[];
+  months?: MonthSummary[];
 }

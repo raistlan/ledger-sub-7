@@ -71,11 +71,11 @@ async def test_reports_range_too_large_rejected(client: AsyncClient, db_session:
 
 @pytest.mark.asyncio
 async def test_reports_invalid_group_by_rejected(client: AsyncClient, db_session: AsyncSession):
-    """group_by values other than 'week' must be rejected with 422."""
+    """group_by values other than 'week' and 'month' must be rejected with 422."""
     user, _ = await _create_user_with_budget(db_session)
     resp = await _as(client, _auth_cookie(user.id)).get(
         "/api/v1/reports/summary",
-        params={"start": "2026-03-01", "end": "2026-03-07", "group_by": "month"},
+        params={"start": "2026-03-01", "end": "2026-03-07", "group_by": "day"},
     )
     assert resp.status_code == 400  # custom validation_handler in main.py converts 422 → 400
 
@@ -125,6 +125,28 @@ async def test_reports_summary_group_by_week(client: AsyncClient, db_session: As
     assert "week_start" in week
     assert "week_end" in week
     assert "total_spent" in week
+
+
+@pytest.mark.asyncio
+async def test_reports_summary_group_by_month(client: AsyncClient, db_session: AsyncSession):
+    """group_by=month returns one summary per calendar month that has entries."""
+    user, budget = await _create_user_with_budget(db_session)
+
+    e1 = Entry(user_id=user.id, budget_id=budget.id, amount=50, type="expense", date=date(2026, 3, 31))
+    e2 = Entry(user_id=user.id, budget_id=budget.id, amount=20, type="expense", date=date(2026, 4, 1))
+    db_session.add_all([e1, e2])
+    await db_session.commit()
+
+    resp = await _as(client, _auth_cookie(user.id)).get(
+        "/api/v1/reports/summary",
+        params={"start": "2026-01-01", "end": "2026-12-31", "group_by": "month"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert [(m["month_start"], m["net_spent"]) for m in data["months"]] == [
+        ("2026-03-01", 50.0),
+        ("2026-04-01", 20.0),
+    ]
 
 
 @pytest.mark.asyncio

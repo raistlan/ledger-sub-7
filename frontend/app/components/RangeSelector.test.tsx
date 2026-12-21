@@ -11,14 +11,14 @@ describe("RangeSelector", () => {
     expect(onChange.mock.calls.map((c) => c[0])).toEqual(["THIS WEEK", "LAST WEEK", "THIS MONTH", "LAST MONTH"]);
   });
 
-  it("MORE... opens the dropdown; THIS YEAR calls onChange and closes it", () => {
+  it.each(["THIS YEAR", "LAST YEAR"])("MORE... opens the dropdown; %s calls onChange and closes it", (year) => {
     const onChange = jest.fn();
     render(<RangeSelector range="THIS WEEK" onChange={onChange} />);
-    expect(screen.queryByText("THIS YEAR")).toBeNull();
+    expect(screen.queryByText(year)).toBeNull();
     fireEvent.click(screen.getByText("MORE..."));
-    fireEvent.click(screen.getByText("THIS YEAR"));
-    expect(onChange).toHaveBeenCalledWith("THIS YEAR");
-    expect(screen.queryByText("THIS YEAR")).toBeNull();
+    fireEvent.click(screen.getByText(year));
+    expect(onChange).toHaveBeenCalledWith(year);
+    expect(screen.queryByText(year)).toBeNull();
   });
 
   it("picking a range button also closes the dropdown", () => {

@@ -1,15 +1,16 @@
 import type { WeekStartDay } from "~/types/api";
 import { getWeekStart, getWeekEnd, toISODate } from "~/utils/weeks";
 
-// The reports screen's ranges, as start/end dates (YYYY-MM-DD). Months and
-// the year are grouped by week. Tests: reportRange.test.ts
+// The reports screen's ranges, as start/end dates (YYYY-MM-DD). Months are
+// grouped by week, years by month. Tests: reportRange.test.ts
 
 export type Range =
   | "THIS WEEK"
   | "LAST WEEK"
   | "THIS MONTH"
   | "LAST MONTH"
-  | "THIS YEAR";
+  | "THIS YEAR"
+  | "LAST YEAR";
 
 export function computeRange(
   range: Range,
@@ -41,10 +42,11 @@ export function computeRange(
     return { start: toISODate(start), end: toISODate(end), groupBy: "week" };
   }
 
-  if (range === "THIS YEAR") {
-    const start = new Date(today.getFullYear(), 0, 1);
-    const end = new Date(today.getFullYear(), 11, 31);
-    return { start: toISODate(start), end: toISODate(end), groupBy: "week" };
+  if (range === "THIS YEAR" || range === "LAST YEAR") {
+    const year = today.getFullYear() - (range === "LAST YEAR" ? 1 : 0);
+    const start = new Date(year, 0, 1);
+    const end = new Date(year, 11, 31);
+    return { start: toISODate(start), end: toISODate(end), groupBy: "month" };
   }
 
   return { start: toISODate(weekStart), end: toISODate(weekEnd) };

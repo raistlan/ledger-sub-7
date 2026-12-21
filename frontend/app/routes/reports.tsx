@@ -5,8 +5,10 @@ import { RangeSelector } from "~/components/RangeSelector";
 import type { Route } from "./+types/reports";
 import { colors, font, sunkenBorder } from "~/utils/win95";
 import { fmt } from "~/utils/fmt";
+import { formatMonthLabel } from "~/utils/months";
 import { getWeekStart, getWeekEnd, toISODate } from "~/utils/weeks";
 import { ReportEntryRow } from "~/components/EntryRow";
+import { ReportGroup } from "~/components/ReportGroup";
 import { hasExplicitRange, buildSummaryPath } from "~/utils/reportParams";
 import { computeRange, type Range } from "~/utils/reportRange";
 import { ApiClient, getLocalDateFromCookie } from "~/lib/api.server";
@@ -85,7 +87,7 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
 
   const periodLabel = loading ? "---" : `${activeSummary.start} – ${activeSummary.end}`;
   const money = (amount: number) => (loading ? "$---.--" : `$${fmt(amount)}`);
-  const hasData = activeSummary.weeks || activeSummary.entries;
+  const hasData = activeSummary.weeks || activeSummary.months || activeSummary.entries;
 
   return (
     <div
@@ -162,31 +164,21 @@ export default function ReportsPage({ loaderData }: Route.ComponentProps) {
           </div>
         ) : activeSummary.weeks ? (
           activeSummary.weeks.map((week) => (
-            <div key={week.week_start}>
-              {/* Week separator */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "6px 10px",
-                  color: colors.textMuted,
-                  fontSize: 16,
-                  letterSpacing: "0.06em",
-                  borderTop: `1px solid ${colors.borderDark}`,
-                  borderBottom: `1px solid ${colors.borderDark}`,
-                  backgroundColor: colors.surfaceAlt,
-                  gap: 8,
-                }}
-              >
-                <span>── WK OF {week.week_start}</span>
-                <span style={{ flex: 1 }} />
-                <span>${fmt(week.net_spent)}</span>
-                <span>──</span>
-              </div>
-              {week.entries.map((entry) => (
-                <ReportEntryRow key={entry.id} entry={entry} />
-              ))}
-            </div>
+            <ReportGroup
+              key={week.week_start}
+              label={`WK OF ${week.week_start}`}
+              netSpent={week.net_spent}
+              entries={week.entries}
+            />
+          ))
+        ) : activeSummary.months ? (
+          activeSummary.months.map((month) => (
+            <ReportGroup
+              key={month.month_start}
+              label={formatMonthLabel(month.month_start)}
+              netSpent={month.net_spent}
+              entries={month.entries}
+            />
           ))
         ) : (
           activeSummary.entries?.map((entry) => (

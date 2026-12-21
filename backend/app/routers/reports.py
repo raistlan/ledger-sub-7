@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 async def get_summary(
     start: date,
     end: date,
-    group_by: Literal["week"] | None = None,
+    group_by: Literal["week", "month"] | None = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
